@@ -2,10 +2,11 @@
 
 Fecha: 2026-12-21 (lunes)
 Estado: base PIT, panel semanal, diagnóstico, sensibilidad, corrida paralela v2 vs v3,
-informe-clase semanal y auditoría reproducible/cobertura listos y probados.
-**95 tests verdes** y **31 controles PASS**. Commits: `48d1e45` base + tag `v3-base-2026-12-21`,
-`9fb203d` decisión T-08, `0a69273` auditoría, `ba77de2` correcciones de revisión y
-`684a56e` informe-clase + auditoría. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+informe-clase semanal, auditoría reproducible/cobertura, activador fail-closed, web privada
+y .bat de Windows listos y probados. **107 tests verdes** y **31 controles PASS**. Commits:
+`48d1e45` base + tag `v3-base-2026-12-21`, `9fb203d` decisión T-08, `0a69273` auditoría,
+`ba77de2` correcciones de revisión, `684a56e` informe-clase + auditoría, `e299ffc` contexto
+y `dd2e093` activador + web + .bat. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
 
 ## Rutas
 
@@ -47,8 +48,16 @@ informe-clase semanal y auditoría reproducible/cobertura listos y probados.
   vulnerabilidad aparte, historia retrospectiva sin precios de destinos por D-04, decisión
   personal, respuestas ocultas, glosario y cobertura). Determinista por corte (sin hora de
   ejecución).
+- **Activador, web y .bat:** `src/acueducto_v3/activar.py` corre la cadena completa
+  fail-closed (ingesta -> panel -> diagnóstico -> informe -> auditoría; `--sin-descarga`
+  reconstruye sin red). `webapp.py` (solo biblioteca estándar) es la web privada por token
+  (`ACUEDUCTO_TOKEN`): `/` y `/actualizar` regeneran, `/informe` sirve el HTML sin caché,
+  `/estado` da JSON; si falla la activación no redirige a informe viejo. `render.yaml` deja
+  lista la configuración de Render (faltan cuenta/repo para desplegar). El .bat está en
+  `scripts\ACTIVAR_ACUEDUCTO_V3.bat` y copiado en
+  `D:\Desktop\Accesos ACUEDUCTO V3\ACTIVAR_ACUEDUCTO_V3.bat` (doble clic actualiza y abre).
 - **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
-  Última corrida: **95 passed** (~38 s).
+  Última corrida: **107 passed** (~36 s).
 
 ## Comandos habituales (WSL)
 
@@ -63,6 +72,9 @@ PYTHONPATH=src python3 -m acueducto_v3.sensibilidad     # outputs/sensibilidad.*
 PYTHONPATH=src python3 -m acueducto_v3.comparar_v2      # DIFERENCIAS_V2_V3.md
 PYTHONPATH=src python3 -m acueducto_v3.informe          # outputs/informe.md y .html
 PYTHONPATH=src python3 -m acueducto_v3.auditoria        # 31 controles + cobertura + informe
+PYTHONPATH=src python3 -m acueducto_v3.activar          # cadena completa con descarga
+PYTHONPATH=src python3 -m acueducto_v3.activar --sin-descarga  # reconstruye desde crudos
+ACUEDUCTO_TOKEN=mi_clave python3 webapp.py             # web privada local (puerto 8000/PORT)
 python3 -m pytest tests/ -q
 ```
 
@@ -118,8 +130,11 @@ python3 -m pytest tests/ -q
   vulnerabilidad aparte, historia retrospectiva con n/mediana/%/épocas (sin precios de destinos
   por D-04), glosario y mini-ejercicio con respuestas ocultas; textos curados (sin IA); tests de
   ausencia de recomendaciones compra/venta y fail-closed.
+- **Activador, web y .bat:** hechos (2026-12-21, commit `dd2e093`): cadena fail-closed,
+  web privada stdlib con token y .bat de escritorio. Falta desplegar la web en Render si se
+  quiere acceso desde el celular: crear servicio con `render.yaml` y variables
+  `ACUEDUCTO_TOKEN` y `FRED_API_KEY` (el repo v3 todavía no tiene remoto GitHub configurado).
 - La sección de historia con precios de destinos sigue pendiente de validar fuente de cierre (D-04).
-- Web/.bat de activación (pendiente).
 - Candidatos en backlog: volatilidad realizada DGS10/DGS2, DTWEXBGS, HY OAS (índice ICE en FRED),
   refinanciamiento Tesoro, TGA diario DTS (sin PIT histórico).
 - No se tocó `AGENTS.md` global; al retomar se puede invocar:
@@ -127,5 +142,7 @@ python3 -m pytest tests/ -q
 
 ## Próximo paso recomendado
 
-Web/.bat de activación sobre el informe-clase ya generado (`outputs/informe.html`), o validar
-fuente de cierre para destinos (D-04) si se quiere completar la sección de historia con precios.
+Probar el .bat de escritorio en Windows (doble clic actualiza y abre `outputs\informe.html`),
+y si se quiere acceso desde el celular desplegar `webapp.py` en Render con `render.yaml` y
+variables `ACUEDUCTO_TOKEN` + `FRED_API_KEY`. Después, validar fuente de cierre para destinos
+(D-04) o evaluar candidatos del backlog.
