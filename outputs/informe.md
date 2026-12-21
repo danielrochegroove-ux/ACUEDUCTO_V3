@@ -21,7 +21,7 @@ Lectura actual, no consejo: este informe no recomienda comprar ni vender.
 
 ### Conceptos que repasamos hoy
 
-- **Lección 10 — MERCADOS: NFCI, VIX y COT:** **MERCADOS**: SANO (51.8%); **VIX** 20.38.
+- **Lección 10 — MERCADOS: NFCI, VIX y COT:** **MERCADOS**: SANO (51.8%); **VIX** 17.39.
 - **Lección 8 — CONDUCTOS: tasa de la Fed, curva y crédito:** **CONDUCTOS**: ESTRES (19.7%); DFF 26s +0.51 pp.
 
 ### Cómo cambió la lectura desde el viernes pasado
@@ -135,7 +135,7 @@ Condiciones financieras y posicionamiento: tensión (**NFCI** y su cambio en 8 s
 |---|---|---|---|---|---|
 | Condiciones financieras (NFCI) | -0.433 | 2026-12-16 08:30 ET | 29.1% | ATENCION | Índice nacional de condiciones financieras de Chicago. Positivo = más tenso. |
 | Tensión financiera subiendo (8 semanas) | 0.063 | 2026-12-16 08:30 ET | 21.5% | ESTRES | Cambio en 8 semanas del NFCI. Si sube, las condiciones se tensan. |
-| Volatilidad (VIX) | 20.380 | 2026-12-17 16:30 ET | 33.3% | ATENCION | Índice VIX de cierre. Si sube, el mercado cobra más por el riesgo. |
+| Volatilidad (VIX) | 17.390 | 2026-12-18 16:30 ET | 52.7% | SANO | Índice VIX de cierre. Si sube, el mercado cobra más por el riesgo. |
 | Posicionamiento institucional (4 semanas) | 67,713 contratos | 2026-12-18 15:30 ET | 88.9% | SANO | Cambio en 4 semanas de la posición neta de fondos apalancados en el S&P 500 Consolidated (COT de la CFTC). Si baja, se están desarmando. |
 | Posicionamiento de gestoras de activos (4 semanas, contexto) | -4,270 contratos | 2026-12-18 15:30 ET | contexto | contexto | Cambio en 4 semanas de la posición neta de Asset Managers en el S&P 500 Consolidated (COT de la CFTC). Contexto. |
 
@@ -310,7 +310,7 @@ Solo fuentes oficiales y gratuitas. Cada serie muestra su última observación, 
 | TOTLL | FRED (St. Louis Fed) / Reserva Federal (H.8) | 2026-12-09 | 2026-12-18 16:15 ET | 9 | millones de USD (crudo en miles de millones de USD × 1000) | H.8 con realtime ALFRED (sin lookahead) |
 | DRTSCILM | FRED (St. Louis Fed) / Reserva Federal (SLOOS) | 2026-10-01 | 2026-11-15 16:30 ET | 78 | porcentaje neto |  |
 | NFCI | FRED (St. Louis Fed) / Banco de la Reserva Federal de Chicago | 2026-12-11 | 2026-12-16 08:30 ET | 7 | índice | Vintage + lag 3 días hábiles 08:30 ET |
-| VIXCLS | FRED (St. Louis Fed) / Cboe | 2026-12-17 | 2026-12-17 16:30 ET | 1 | índice | Mismo día 16:30 ET |
+| VIXCLS | FRED (St. Louis Fed) / Cboe | 2026-12-18 | 2026-12-18 16:30 ET | 0 | índice | Mismo día 16:30 ET |
 | BAA10Y | FRED (St. Louis Fed) / Reserva Federal (H.15) | 2026-12-17 | 2026-12-18 16:30 ET | 1 | puntos porcentuales | Lag 1 día hábil 16:30 ET |
 | TRESEGCNM052N | FRED (St. Louis Fed) / Fondo Monetario Internacional | 2026-06-01 | 2026-07-27 16:30 ET | 200 | millones de USD | Realtime FMI; Unidades normalizadas por versión |
 | DEXCHUS | FRED (St. Louis Fed) / Reserva Federal (H.10) | 2026-12-11 | 2026-12-14 16:30 ET | 7 | yuanes por USD | H.10 realtime + vintage |

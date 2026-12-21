@@ -323,8 +323,8 @@ def escribir_resultados(resultado: dict) -> tuple[Path, Path]:
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = OUTPUTS_DIR / "sensibilidad.csv"
     md_path = OUTPUTS_DIR / "sensibilidad.md"
-    resultado["tabla"].to_csv(csv_path, index=False)
-    md_path.write_text(generar_markdown(resultado), encoding="utf-8")
+    resultado["tabla"].to_csv(csv_path, index=False, lineterminator="\n")
+    md_path.write_bytes(generar_markdown(resultado).encode("utf-8"))
     return md_path, csv_path
 
 

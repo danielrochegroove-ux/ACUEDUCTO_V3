@@ -544,8 +544,8 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
 
 def escribir_salidas(resultado: dict) -> tuple[Path, Path]:
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-    AUDIT_DOC.write_text(generar_markdown(resultado), encoding="utf-8")
-    resultado["cobertura"].to_csv(COVERAGE_CSV, index=False)
+    AUDIT_DOC.write_bytes(generar_markdown(resultado).encode("utf-8"))
+    resultado["cobertura"].to_csv(COVERAGE_CSV, index=False, lineterminator="\n")
     return AUDIT_DOC, COVERAGE_CSV
 
 

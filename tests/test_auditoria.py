@@ -64,6 +64,9 @@ def test_cobertura_completa_y_dorados(auditoria_resultado):
     assert filas.loc["SOFR", "ultima_observacion"] == "2026-12-17"
     assert filas.loc["SOFR", "conocido_en"] == "2026-12-18 08:00:00-05:00"
     assert filas.loc["RRPONTSYD", "unidades_panel"].startswith("millones de USD (crudo")
+    assert filas.loc["VIXCLS", "ultima_observacion"] == "2026-12-18"
+    assert filas.loc["VIXCLS", "conocido_en"] == "2026-12-18 16:30:00-05:00"
+    assert filas.loc["VIXCLS", "ultimo_valor_panel"] == pytest.approx(17.39)
     assert filas.loc["SOFR_NYFED", "ultimo_valor_panel"] == pytest.approx(3257.0)
     assert filas.loc["SRP_SRF", "ultima_observacion"] == "2026-12-18"
     assert filas.loc["SRP_SRF", "ultimo_valor_panel"] == pytest.approx(1002.0)

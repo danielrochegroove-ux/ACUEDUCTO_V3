@@ -285,7 +285,7 @@ def escribir_panel(panel: pd.DataFrame) -> tuple[Path, Path]:
     parquet_path = PROCESSED_DIR / "weekly_panel.parquet"
     csv_path = PROCESSED_DIR / "weekly_panel.csv"
     panel.to_parquet(parquet_path)
-    panel.to_csv(csv_path)
+    panel.to_csv(csv_path, lineterminator="\n")
     return parquet_path, csv_path
 
 

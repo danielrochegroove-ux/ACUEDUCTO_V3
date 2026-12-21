@@ -502,13 +502,13 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
 
 def escribir_salidas(resultado: dict) -> tuple[Path, Path]:
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-    DOC_PATH.write_text(generar_markdown(resultado), encoding="utf-8")
+    DOC_PATH.write_bytes(generar_markdown(resultado).encode("utf-8"))
     csv_path = OUTPUTS_DIR / "diferencias_v2_v3.csv"
-    resultado["panel"]["tabla"].to_csv(csv_path, index=False)
-    resultado["panel"]["ejemplos"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_ejemplos_panel.csv", index=False)
-    resultado["diag"]["links"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_links.csv", index=False)
-    resultado["diag"]["indicadores"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_indicadores.csv", index=False)
-    resultado["diag"]["recientes"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_recientes.csv")
+    resultado["panel"]["tabla"].to_csv(csv_path, index=False, lineterminator="\n")
+    resultado["panel"]["ejemplos"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_ejemplos_panel.csv", index=False, lineterminator="\n")
+    resultado["diag"]["links"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_links.csv", index=False, lineterminator="\n")
+    resultado["diag"]["indicadores"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_indicadores.csv", index=False, lineterminator="\n")
+    resultado["diag"]["recientes"].to_csv(OUTPUTS_DIR / "diferencias_v2_v3_recientes.csv", lineterminator="\n")
     return DOC_PATH, csv_path
 
 

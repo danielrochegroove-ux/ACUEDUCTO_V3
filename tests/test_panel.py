@@ -114,7 +114,7 @@ def test_panel_golden_2026_12_18(panel_construido):
     assert r["Curva_10Y2Y"] == pytest.approx(0.18)
     assert r["BAA10Y"] == pytest.approx(1.59)
     assert r["NFCI"] == pytest.approx(-0.433)
-    assert r["VIX"] == pytest.approx(20.38)
+    assert r["VIX"] == pytest.approx(17.39)
     assert r["CO_OpenInterest"] == pytest.approx(2_693_103.0)
     assert r["CN_CreditoPIB"] == pytest.approx(303.8)
     assert r["CN_Yuan"] == pytest.approx(6.6808)

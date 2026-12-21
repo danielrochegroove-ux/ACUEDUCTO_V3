@@ -236,6 +236,21 @@ def test_informe_sin_recomendaciones_ni_lenguaje_de_compra_venta(informe_resulta
     assert "no recomienda comprar ni vender" in texto
 
 
+def test_escribir_informe_es_lf_y_atomico(tmp_path, monkeypatch):
+    md = tmp_path / "informe.md"
+    html = tmp_path / "informe.html"
+    monkeypatch.setattr(generador, "OUTPUTS_DIR", tmp_path)
+    monkeypatch.setattr(generador, "INFORME_MD", md)
+    monkeypatch.setattr(generador, "INFORME_HTML", html)
+    generador.escribir_informe({
+        "markdown": "linea 1\r\nlinea 2\n",
+        "html": "<p>uno</p>\r\n<p>dos</p>\n",
+    })
+    assert md.read_bytes() == b"linea 1\nlinea 2\n"
+    assert html.read_bytes() == b"<p>uno</p>\n<p>dos</p>\n"
+    assert not list(tmp_path.glob("*.tmp"))
+
+
 def test_informe_falla_si_falta_cobertura_o_dato(panel_construido, diag, cobertura, reglas, catalogo, syllabus, glosario):
     sin_series = cobertura[cobertura["serie"] != "SOFR"]
     with pytest.raises(RuntimeError, match="ausente en cobertura"):

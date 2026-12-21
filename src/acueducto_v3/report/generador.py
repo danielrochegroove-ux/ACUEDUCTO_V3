@@ -1034,7 +1034,7 @@ def recolectar_entrada() -> dict[str, Any]:
 
 def _escribir_atomico(ruta: Path, contenido: str) -> None:
     temporal = ruta.with_suffix(ruta.suffix + ".tmp")
-    temporal.write_text(contenido, encoding="utf-8")
+    temporal.write_bytes(contenido.replace("\r\n", "\n").encode("utf-8"))
     temporal.replace(ruta)
 
 
