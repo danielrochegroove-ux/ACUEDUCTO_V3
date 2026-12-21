@@ -17,3 +17,5 @@ outputs/*
 !outputs/diferencias_v2_v3_links.csv
 !outputs/diferencias_v2_v3_indicadores.csv
 !outputs/diferencias_v2_v3_recientes.csv
+!outputs/auditoria.md
+!outputs/cobertura.csv

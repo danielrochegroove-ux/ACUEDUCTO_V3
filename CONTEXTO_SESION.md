@@ -2,8 +2,9 @@
 
 Fecha: 2026-12-21 (lunes)
 Estado: base PIT, panel semanal, diagnóstico, sensibilidad y corrida paralela v2 vs v3
-listos y probados. **75 tests verdes**. Commit base y etiqueta `v3-base-2026-12-21`
-creados al cerrar esta sesión. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+listos y probados, más auditoría reproducible/cobertura. **81 tests verdes**. Commits:
+`48d1e45` base + tag `v3-base-2026-12-21`, `9fb203d` decisión T-08 y el commit de auditoría.
+v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
 
 ## Rutas
 
@@ -33,8 +34,13 @@ creados al cerrar esta sesión. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura
   no da lectura al 18-dic (base usa 78).
 - **Corrida paralela v2 vs v3:** `src/acueducto_v3/comparar_v2.py`; lee v2 en solo lectura;
   genera `DIFERENCIAS_V2_V3.md` y CSV en `outputs/` (versionados).
+- **Auditoría reproducible y cobertura:** `src/acueducto_v3/auditoria.py`;
+  `python -m acueducto_v3.auditoria` (sin red, fail-closed) da **30 controles PASS**, reconstruye
+  panel y diagnóstico, verifica hashes/contratos/doble SOFR/canario, compara exacto contra
+  `data/processed` (si existe) y genera `outputs/auditoria.md` + `outputs/cobertura.csv`
+  (24 filas de cobertura).
 - **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
-  Última corrida: **75 passed** (~25 s).
+  Última corrida: **81 passed** (~30 s).
 
 ## Comandos habituales (WSL)
 
@@ -47,6 +53,7 @@ PYTHONPATH=src python3 -m acueducto_v3.panel            # panel -> data/processe
 PYTHONPATH=src python3 -m acueducto_v3.diagnostico      # diagnostico -> data/processed
 PYTHONPATH=src python3 -m acueducto_v3.sensibilidad     # outputs/sensibilidad.*
 PYTHONPATH=src python3 -m acueducto_v3.comparar_v2      # DIFERENCIAS_V2_V3.md
+PYTHONPATH=src python3 -m acueducto_v3.auditoria        # 30 controles + cobertura
 python3 -m pytest tests/ -q
 ```
 
@@ -94,8 +101,8 @@ python3 -m pytest tests/ -q
   percentiles de eslabón), sin el ranking móvil extra de v2. Contrafactual documentado en
   `DIFERENCIAS_V2_V3.md`: regla v3 sobre datos v2 daría AMARILLA (no VERDE); regla v2 sobre
   datos v3 no tendría lectura al 18-dic.
-- **Auditoría reproducible y cobertura:** comando fail-closed crudos->panel->diagnóstico + tabla
-  de cobertura (fuente, última observación, known_at, unidades, límites MOVE/haircuts/DTS).
+- **Auditoría reproducible y cobertura:** hecha (2026-12-21): 30 controles PASS y cobertura de
+  24 filas en `outputs/auditoria.md` y `outputs/cobertura.csv`.
 - **Informe-clase:** 8 secciones, resumen 60s, repaso, concepto nuevo 12 semanas, glosario y
   mini-ejercicio; textos curados (sin IA); tests de ausencia de recomendaciones compra/venta.
   La sección de historia con precios de destinos queda pendiente de validar fuente de cierre (D-04).
@@ -107,4 +114,4 @@ python3 -m pytest tests/ -q
 
 ## Próximo paso recomendado
 
-Auditoría reproducible + tabla de cobertura; después el informe-clase limpio.
+Informe-clase limpio (8 secciones, resumen 60s, repaso, concepto nuevo, glosario y mini-ejercicio).

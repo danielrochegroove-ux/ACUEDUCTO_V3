@@ -76,6 +76,9 @@ Los resultados numéricos de sensibilidad se generan con
   2021, FONDEO nuevo o regla global/semáforo.
 - Decidido (2026-12-21): se mantiene la regla global/semáforo de v3 (mínimo directo
   de percentiles de eslabón), sin el ranking móvil extra de v2 (T-08 resuelto).
+- Auditoría reproducible y tabla de cobertura implementadas (2026-12-21):
+  `python -m acueducto_v3.auditoria` -> 30 controles PASS; salidas en
+  `outputs/auditoria.md` y `outputs/cobertura.csv`.
 - Validación de la regla de vulnerabilidad en episodios históricos (2019, 2020,
   2023, nov-dic 2026).
 - Prueba de sensibilidad formal en cada cambio de convención futura.
