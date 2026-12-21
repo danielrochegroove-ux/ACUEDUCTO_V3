@@ -1,0 +1,21 @@
+columna_v2,columna_v3,semanas_comunes,comparables,con_diferencia,max_dif_abs,solo_uno_NaN,causa
+WALCL,WALCL,311,311,0,0.0,0,Igual: misma observación H.4.1; ambos eligen el mismo miércoles.
+WRESBAL,WRESBAL,311,311,1,71594.0,0,Diferencia de 1 semana (2025-04-04) por vintage: v3 usa la primera versión conocida; v2 usa la serie actual revisada.
+TGA,TGA,311,311,1,46851.0,0,Diferencia de 1 semana (2025-04-04) por vintage: v3 usa la primera versión conocida; v2 usa la serie actual revisada.
+RRP,RRP,311,300,288,245397.0,11,Corte distinto: v2 usa lag de 1 día (jueves); v3 usa el resultado del mismo día a las 16:30 ET (ON RRP se conoce 13:15 ET).
+DFF,DFF,311,311,15,0.25,0,v2 con lag 0 incluye el dato del viernes que FRED publica el día hábil siguiente; v3 exige 1 día hábil 16:30 ET y usa el jueves.
+DGS10,DGS10,311,303,284,0.22999999999999998,8,"v2 con lag 0 usa el cierre del viernes antes de que FRED lo publique (H.15, día hábil siguiente); v3 usa el jueves y evita lookahead."
+DGS2,DGS2,311,303,272,0.3299999999999996,8,v2 con lag 0 usa el cierre del viernes antes de publicarse; v3 exige 1 día hábil 16:30 ET y usa el jueves.
+TOTLL,TOTLL,311,310,309,102355.89999999851,1,"v2 con lag 2 días usaba el miércoles del mismo corte del viernes, pero FRED publica H.8 el viernes siguiente (9 días): lookahead de 1 semana; además v2 usa la serie actual y v3 el vintage."
+DRTSCILM,SLOOS,311,305,0,0.0,6,Igual donde ambos tienen dato (305 semanas); el resto es inicio de ventana/trimestral (v3 arranca en 2021).
+NFCI,NFCI,311,311,310,0.22299000000000002,0,"v2 con lag 0 usa el dato del viernes que se publica el miércoles siguiente y la serie actual muy revisada; v3 exige 3 días hábiles 08:30 y vintage, así que usa el viernes anterior."
+VIX,VIX,311,304,10,2.990000000000002,7,Casi igual; diferencias puntuales por realtime/vintage de FRED (v3 exige que el cierre esté conocido a las 16:30 ET) y huecos de feriado.
+BAA10Y,BAA10Y,311,299,248,0.27,12,v2 con lag 0 usa el cierre del viernes antes de publicarse; v3 exige 1 día hábil 16:30 ET y usa el jueves.
+CN_Reservas,CN_Reservas,311,302,281,155020.17942753434,9,v2 con lag fijo de 15 días; v3 usa la fecha realtime del FMI y vintage (publicación real posterior y revisiones).
+CN_Yuan,CN_Yuan,311,299,296,0.12329999999999952,12,v2 con lag fijo de 1 día; v3 exige 1 día hábil 16:30 ET y la fecha realtime de H.10 (publicación semanal por lotes).
+CN_CreditoPIB,CN_CreditoPIB,311,274,272,32.50000000000003,37,v2 con lag fijo de 25 días; el BIS publica mucho después (p. ej. dato de abr-2026 conocido 2026-12-07) y revisa; v3 usa realtime y vintage.
+CN_Inmob,CN_Inmob,311,278,270,5.1314000000000135,33,v2 con lag fijo de 25 días; v3 usa la fecha realtime del BIS y vintage (evita lookahead y toma la versión conocida).
+Curve_10Y2Y,Curva_10Y2Y,311,303,265,0.17000000000000015,8,Derivada de DGS10-DGS2: hereda las mismas diferencias de lag/cierre (v2 viernes; v3 jueves).
+CO_OpenInterest,CO_OpenInterest,311,311,0,0.0,0,"Igual: misma fuente CFTC, mismo calendario COT."
+CO_AssetMgr_Net,CO_AssetMgr_Net,311,311,0,0.0,0,"Igual: misma fuente CFTC, mismo calendario COT."
+CO_LevFunds_Net,CO_LevFunds_Net,311,311,0,0.0,0,"Igual: misma fuente CFTC, mismo calendario COT."

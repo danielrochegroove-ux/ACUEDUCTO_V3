@@ -1,0 +1,19 @@
+indicador_v2,indicador_v3,semanas_comunes,correlacion_pct,ultimo_pct_v2,ultimo_pct_v3,causa
+FUENTE_liquidez_pct,FUENTE_liquidez_4s_pct,214,0.9377985185617366,0.6719242902208202,0.6938110749185668,"Liquidez neta 4s; misma fórmula, panel distinto por RRP/vintage."
+FUENTE_transmision_pct,FUENTE_transmision_pct,225,0.9420062604794258,0.18140929535232383,0.03858520900321544,"Transmisión reservas/liquidez; misma fórmula, panel distinto por RRP/vintage."
+FUENTE_tga_pct,FUENTE_tga_4s_pct,230,0.9542446827405012,0.8053613053613053,0.6449511400651466,"TGA 4s; misma fórmula, panel distinto por vintage."
+CONDUCTOS_dff_pct,CONDUCTOS_fed_26s_pct,208,0.8841001883775647,0.11004784688995217,0.256140350877193,DFF 26s; v2 viernes vs v3 jueves + calibración.
+CONDUCTOS_curva_pct,CONDUCTOS_curva_10y2y_pct,228,0.92500400045687,0.20933014354066987,0.42765273311897106,Curva 10y-2y; v2 viernes vs v3 jueves + calibración.
+CONDUCTOS_spread_pct,CONDUCTOS_baa10y_pct,226,0.9699877709735237,0.9157641395908545,0.7797427652733119,BAA10Y; v2 viernes vs v3 jueves + calibración.
+BANCOS_corr_pct,BANCOS_corr_52s_pct,178,0.5950069472583769,0.4684014869888476,0.30196078431372547,Sincronía 52s; afectada por TOTLL (lookahead/revisión) y calibración.
+BANCOS_dessincronia_pct,BANCOS_dessincronia_8s_pct,170,0.6304340636854153,0.31163954943679595,0.21457489878542513,Desincronización 8s; afectada por TOTLL y calibración.
+BANCOS_prestamos_pct,BANCOS_prestamos_4s_pct,229,0.6950247962051208,0.8181818181818182,0.738562091503268,Préstamos 4s; TOTLL v2 con lookahead+revisión vs v3 vintage.
+BANCOS_sloos_pct,BANCOS_sloos_pct,228,0.9422318171382089,0.39559164733178653,0.6885245901639344,SLOOS; fuente y lag equivalentes; alta coincidencia.
+MERCADOS_nfci_pct,MERCADOS_nfci_pct,234,0.6716347841107387,0.3532482598607889,0.2909967845659164,NFCI; v2 usa dato no publicado aun y serie actual muy revisada; v3 vintage y lag correcto.
+MERCADOS_nfci_vel_pct,MERCADOS_nfci_vel_8s_pct,226,0.6923612821157217,0.2822014051522248,0.21452145214521456,Velocidad NFCI 8s; hereda diferencias de NFCI.
+MERCADOS_vix_pct,MERCADOS_vix_pct,230,0.953166992489574,0.27419354838709675,0.3327974276527331,VIX; casi igual; diferencias por realtime/vintage puntual.
+MERCADOS_cot_pct,MERCADOS_cot_4s_pct,230,0.9934054199462631,0.9568764568764568,0.8892508143322475,COT fondos apalancados 4s; misma fuente; alta coincidencia.
+CHINA_credito_pct,CHINA_credito_52s_pct,145,-0.4366353324211025,0.28641975308641976,0.5292792792792793,Crédito China 52s; v2 lag fijo 25d vs v3 realtime BIS + vintage; baja coincidencia.
+CHINA_reservas_pct,CHINA_reservas_52s_pct,173,0.26466381981735293,0.5382716049382716,0.692,Reservas China 52s; v2 lag fijo 15d vs v3 realtime FMI + vintage.
+CHINA_yuan_pct,CHINA_yuan_26s_pct,191,0.9622921244534581,0.5893997445721584,0.5845070422535211,Yuan 26s; v2 lag fijo 1d vs v3 realtime H.10 + calibración.
+CHINA_inmob_pct,CHINA_inmob_52s_pct,149,0.10032476593834731,0.40925925925925927,0.3606194690265487,Inmobiliario China 52s; v2 lag fijo 25d vs v3 realtime BIS + vintage.

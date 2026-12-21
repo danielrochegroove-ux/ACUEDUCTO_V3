@@ -1,0 +1,47 @@
+version: 1
+zona_horaria: America/New_York
+inicio_calibracion: "2021-01-01"
+
+fuentes:
+  NYFED_SOFR:
+    nombre: "SOFR: tasa y volumen (Reserva Federal de Nueva York)"
+    proveedor: "Reserva Federal de Nueva York"
+    url: https://markets.newyorkfed.org/api/rates/secured/sofr/search.json
+    frecuencia: diaria
+    unidades_tasa: porcentaje
+    unidades_volumen: miles_de_millones_usd
+    eslabon: FONDEO
+    inicio_calibracion: "2021-01-01"
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "08:00"
+
+  NYFED_SRP:
+    nombre: "Uso del SRP/SRF: operaciones repo del NY Fed"
+    proveedor: "Reserva Federal de Nueva York"
+    url: https://markets.newyorkfed.org/api/rp/results/search.json
+    frecuencia: diaria
+    unidades: USD
+    eslabon: FONDEO
+    inicio_calibracion: "2021-07-28"
+    operation_type_incluido: "Repo"
+
+  CFTC_COT_SP500:
+    nombre: "COT Traders in Financial Futures (solo futuros), S&P 500 Consolidated"
+    proveedor: "Comision de Negociacion de Futuros de Materias Primas (CFTC)"
+    url: https://publicreporting.cftc.gov/resource/gpe5-46if.json
+    frecuencia: semanal
+    unidades: contratos
+    eslabon: MERCADOS
+    inicio_calibracion: "2021-01-01"
+    dia_observacion: martes
+    hora_conocido: "15:30"
+    mercado: "S&P 500 Consolidated"
+    filtro_mercado: "upper(market_and_exchange_names) like 'S&P 500 CONSOLIDATED%'"
+    campos:
+      - report_date_as_yyyy_mm_dd
+      - open_interest_all
+      - asset_mgr_positions_long
+      - asset_mgr_positions_short
+      - lev_money_positions_long
+      - lev_money_positions_short

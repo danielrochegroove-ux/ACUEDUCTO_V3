@@ -1,0 +1,53 @@
+# Convenciones del diagnóstico (NO leyes naturales; elegidas y auditables).
+# Cambiar cualquiera de estos valores es un cambio de convención: debe verse
+# en pruebas de sensibilidad y documentarse en DEUDA.md.
+version: 1
+
+# Agregación del eslabón: "peor" = peor indicador manda (base);
+# alternativa para sensibilidad: "dos_peores" = promedio de los dos peores.
+agregacion_eslabon: peor
+
+# Estado del eslabón: "percentil_historico" = rango móvil del peor indicador
+# (base, doble capa); alternativa de sensibilidad: "salud_directa" = usar
+# directamente la salud del peor indicador (sin segunda capa).
+estado_eslabon_modo: percentil_historico
+
+# Percentil propio de cada indicador: ventana expandente, mínimo 1.5 años (78 semanas).
+# Convención para que quepan dos capas (indicador + eslabón con mínimo de 2.5 años)
+# dentro de los 5 años de calibración desde 2021. El percentil histórico del
+# eslabón conserva el mínimo de 2.5 años (130 semanas).
+ventana_minima_indicador_semanas: 78
+
+# Percentil histórico del eslabón: ventana móvil de 5 años, mínimo 2.5 años
+# de observaciones válidas del peor indicador.
+ventana_estado_semanas: 260
+minimo_estado_semanas: 130
+
+# Tendencia: comparar contra hace 12 semanas; ±0.10.
+semanas_tendencia: 12
+umbral_tendencia: 0.10
+
+# Cortes de estado (percentil de salud; mayor = mejor).
+cortes_estado:
+  sano: 0.40
+  atencion: 0.25
+  estres: 0.10
+
+# Semáforo anti-escondite.
+semaforo:
+  roja_si_minimo_menor_que: 0.20
+  amarilla_si_minimo_menor_que: 0.55
+
+# Satélite China (percentil de salud del satélite).
+china:
+  contra_menor_que: 0.25
+  neutro_menor_que: 0.50
+
+# Vulnerabilidad (se muestra aparte; no se convierte en puntaje).
+vulnerabilidad:
+  # Colchón ON RRP medido contra su propio máximo histórico conocido al corte.
+  rrp_agotado_pct_max: 0.05
+  rrp_bajo_pct_max: 0.20
+  # Presión de fondeo en percentil alto de su propia historia (cruda).
+  presion_alta_percentil: 0.80
+  presion_minimo_semanas: 52

@@ -1,0 +1,109 @@
+# ACUEDUCTO v3 — contexto de sesión
+
+Fecha: 2026-12-21 (lunes)
+Estado: base PIT, panel semanal, diagnóstico, sensibilidad y corrida paralela v2 vs v3
+listos y probados. **75 tests verdes**. Commit base y etiqueta `v3-base-2026-12-21`
+creados al cerrar esta sesión. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+
+## Rutas
+
+- v3 (aquí se trabaja): `/mnt/d/ACUEDUCTO_V3` = `D:\ACUEDUCTO_V3`
+- v2 (línea base, NO tocar): `/mnt/d/ACUEDUCTO` = `D:\ACUEDUCTO` (tiene `data/raw` modificado sin commit; no se tocó)
+- Contexto de esta sesión: `D:\Desktop\ACUEDUCTO_contexto_2026-12-21.txt`
+- Contexto anterior (se conserva): `D:\Desktop\ACUEDUCTO_contexto_2026-12-20.txt`
+- Documento de diseño: `DISEÑO_V3.md`; investigación Howell: `INVESTIGACION_HOWELL.md`
+- Reglas clasificadas: `REGLAS.md`; deuda visible: `DEUDA.md`; diferencias con v2: `DIFERENCIAS_V2_V3.md`
+
+## Qué hay hecho
+
+- **Datos PIT:** 19 series FRED con todas sus versiones (vintages) + NY Fed SOFR/SRP + CFTC COT.
+  Crudos inmutables con metadata y hash SHA-256 en `data/raw/` (versionados en git).
+  `.env` con `FRED_API_KEY` está gitignored; el crudo no contiene la llave.
+- **Panel semanal:** `src/acueducto_v3/panel.py`; 311 viernes (2021-01-08 a 2026-12-18),
+  38 columnas, anclado al COT, corte viernes 16:30 ET, sin rellenos.
+  Incluye FONDEO: SOFR/EFFR/IORB, spreads SOFR-IORB/EFFR-IORB/SOFR-EFFR (nivel y semanal PIT),
+  SRP diario/promedio 4s/máximo y volumen SOFR de contexto.
+- **Diagnóstico:** `src/acueducto_v3/metrics/registro.py` (registro único de fórmulas,
+  polaridad y si puntúa/contexto) + `src/acueducto_v3/diagnostico.py` + `config/diagnostico.yml`.
+  Percentiles propios, peor indicador manda, percentil histórico del eslabón, global = peor eslabón,
+  semáforo anti-escondite, China satélite y bloque de vulnerabilidad separado.
+- **Sensibilidad:** `src/acueducto_v3/sensibilidad.py`; 11 variantes; salidas en
+  `outputs/sensibilidad.md` y `.csv` (versionadas). Resumen: luz ROJA robusta; severidad y
+  eslabón débil sensibles a ventana/agregación; paradoja FONDEO documentada; mínimo indicador 130
+  no da lectura al 18-dic (base usa 78).
+- **Corrida paralela v2 vs v3:** `src/acueducto_v3/comparar_v2.py`; lee v2 en solo lectura;
+  genera `DIFERENCIAS_V2_V3.md` y CSV en `outputs/` (versionados).
+- **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
+  Última corrida: **75 passed** (~25 s).
+
+## Comandos habituales (WSL)
+
+```bash
+cd /mnt/d/ACUEDUCTO_V3
+PYTHONPATH=src python3 -m acueducto_v3.ingest.fred      # descarga vintages FRED
+PYTHONPATH=src python3 -m acueducto_v3.ingest.nyfed     # SOFR y SRP (NY Fed)
+PYTHONPATH=src python3 -m acueducto_v3.ingest.cftc      # COT CFTC
+PYTHONPATH=src python3 -m acueducto_v3.panel            # panel -> data/processed (ignorado)
+PYTHONPATH=src python3 -m acueducto_v3.diagnostico      # diagnostico -> data/processed
+PYTHONPATH=src python3 -m acueducto_v3.sensibilidad     # outputs/sensibilidad.*
+PYTHONPATH=src python3 -m acueducto_v3.comparar_v2      # DIFERENCIAS_V2_V3.md
+python3 -m pytest tests/ -q
+```
+
+## Convenciones y decisiones clave (ver `config/diagnostico.yml` y `REGLAS.md`)
+
+- Calibración desde 2021-01-01; corte semanal viernes 16:30 ET.
+- Percentil propio del indicador: expandente, mínimo 78 semanas (convención para que quepan
+  dos capas dentro de 5 años de historia).
+- Percentil del eslabón: peor indicador; ventana móvil 260 semanas, mínimo 130 válidas.
+- Cortes: SANO >=0.40; ATENCION >=0.25; ESTRES >=0.10; CRISIS <0.10.
+- Semáforo anti-escondite: ROJA si mínimo <0.20 o global ESTRES/CRISIS; AMARILLA si mínimo
+  <0.55, global ATENCION o algún eslabón en ATENCION o peor; VERDE resto.
+- Global v3 = mínimo directo de percentiles de eslabón (no hay ranking móvil extra como v2;
+  pendiente confirmar T-08).
+- Tendencia: 12 semanas, ±0.10. China: CONTRA <0.25, NEUTRO <0.50.
+- Vulnerabilidad: RRP agotado <5% de su máximo histórico y bajo <20%; presión SOFR-IORB
+  percentil >=0.80 (mínimo 52 semanas); TGA sube 4s + reservas bajan 4s; DFF +26s con colchón bajo;
+  SRP promedio 4s creciente.
+- PIT: `known_at` fecha+hora ET, usando `realtime_start` de FRED y regla conservadora; vintages
+  para revisiones. NFCI lag 3 días hábiles 08:30; H.4.1 lag 1 día 16:30; H.8 lag 2 días 16:15
+  + realtime; tasas diarias lag 1 día 16:30; VIX/RRP mismo día 16:30; SOFR/EFFR/IORB siguiente
+  día hábil 08:00; SLOOS 45 días; China según catálogo + realtime real.
+- Trampas tratadas: FRED cambió unidades de WRESBAL/WTREGEN (2025-11-13) y TRESEGCNM052N
+  (2024-10-14) -> normalización por versión sin tocar crudo; COT con fechas lunes/miércoles
+  (feriados/retrasos); SRP: filtro `operationType` de la URL es no-op, se filtra en código,
+  varias operaciones por día; DTS diario sin vintages históricos -> fuera del MVP (D-03).
+
+## Última lectura (18-dic-2026, base)
+
+- Luz **ROJA**; global **ESTRÉS 15%**; eslabón débil **FUENTE** (ESTRÉS 15%, peor
+  `FUENTE_transmision` por al 0.039 de salud propia).
+- FUENTE ESTRÉS; FONDEO SANO 45% (deteriorando; peor SRP); CONDUCTOS ESTRÉS 20% (peor
+  `CONDUCTOS_fed_26s`); BANCOS SANO 64% (mejorando); MERCADOS SANO 52%; CHINA VIENTO_FÁVOR 77%
+  (deteriorando).
+- Vulnerabilidad: RRP 0.0% de su máximo (agotado), Fed apretando (+0.51 pp DFF 26s) con colchón
+  bajo, SRP promedio 4s 5,451.5 M USD vs 9.2 M hace 4s y presión SOFR-IORB percentil 91%.
+- Primer viernes con diagnóstico global válido: 2026-03-13 (41 semanas válidas; fail-closed).
+- Diferencia con v2 (18-dic): v2 VERDE/SANO 78.1% vs v3 ROJA/ESTRÉS 14.8%. Explicado en
+  `DIFERENCIAS_V2_V3.md`: v2 tenía lookahead en TOTLL/NFCI/tasas/China (revisado), calibra desde
+  2010 y usa ranking móvil extra en global/semáforo. `WALCL` y COT idénticos 311/311.
+
+## Pendientes (visible en `DEUDA.md`)
+
+- **T-08 (decisión del usuario):** confirmar regla global/semáforo de v3 (mínimo directo de
+  percentiles de eslabón) frente al ranking móvil extra de v2. Contrafactual: regla v3 sobre
+  datos v2 daría AMARILLA (no VERDE); regla v2 sobre datos v3 no tendría lectura al 18-dic.
+- **Auditoría reproducible y cobertura:** comando fail-closed crudos->panel->diagnóstico + tabla
+  de cobertura (fuente, última observación, known_at, unidades, límites MOVE/haircuts/DTS).
+- **Informe-clase:** 8 secciones, resumen 60s, repaso, concepto nuevo 12 semanas, glosario y
+  mini-ejercicio; textos curados (sin IA); tests de ausencia de recomendaciones compra/venta.
+  La sección de historia con precios de destinos queda pendiente de validar fuente de cierre (D-04).
+- Web/.bat de activación (después del informe).
+- Candidatos en backlog: volatilidad realizada DGS10/DGS2, DTWEXBGS, HY OAS (índice ICE en FRED),
+  refinanciamiento Tesoro, TGA diario DTS (sin PIT histórico).
+- No se tocó `AGENTS.md` global; al retomar se puede invocar:
+  “ubícate en `D:\Desktop\ACUEDUCTO_contexto_2026-12-21.txt`”.
+
+## Próximo paso recomendado
+
+Auditoría reproducible + tabla de cobertura; después el informe-clase limpio.

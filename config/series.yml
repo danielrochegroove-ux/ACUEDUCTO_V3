@@ -1,0 +1,249 @@
+# ACUEDUCTO v3 — catálogo único de series FRED (fuente oficial, St. Louis Fed)
+# Todo dato del sistema sale de aquí. Unidades = como publica la fuente;
+# las conversiones se aplican solo al construir el panel, nunca al crudo.
+#
+# Point-in-time: cada observación se conoce en su fecha de publicación a una
+# hora de Nueva York (America/New_York). Regla conservadora del catálogo:
+#   conocido = max(fecha realtime de FRED, fecha_observacion + lag)
+# a la hora_conocido en la zona del catálogo. Nunca se usa antes de esa hora.
+# lag_dias_habiles salta fines de semana; lag_dias_calendario suma días corridos.
+# Si la fuente publica más tarde que la regla, manda la fecha realtime de FRED.
+#
+# vintages: true = se descargan todas las versiones publicadas de cada
+# observación (realtime_start/realtime_end) y se elige la vigente al corte.
+
+version: 1
+zona_horaria: America/New_York
+inicio_calibracion: "2021-01-01"
+base_api: https://api.stlouisfed.org/fred/series/observations
+
+series:
+  # ---------- FONDEO (piloto) ----------
+  SOFR:
+    nombre: "SOFR: tasa repo overnight garantizada"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal de Nueva York"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: FONDEO
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "08:00"
+    vintages: true
+
+  EFFR:
+    nombre: "EFFR: tasa efectiva de fondos federales"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: FONDEO
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "08:00"
+    vintages: true
+
+  IORB:
+    nombre: "IORB: interés pagado por las reservas en la Fed"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: FONDEO
+    dia_observacion: diario
+    lag_dias_habiles: 1
+    hora_conocido: "08:00"
+    vintages: true
+
+  # ---------- FUENTE (el tanque) ----------
+  WALCL:
+    nombre: "Balance total de la Reserva Federal (H.4.1)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.4.1)"
+    frecuencia: semanal
+    unidades: millones de USD
+    eslabon: FUENTE
+    dia_observacion: miercoles
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  WRESBAL:
+    nombre: "Reservas bancarias totales (H.4.1)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.4.1)"
+    frecuencia: semanal
+    unidades: millones de USD
+    eslabon: FUENTE
+    dia_observacion: miercoles
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+    # FRED cambio las unidades de la serie el 2025-11-13: antes publicaba
+    # miles de millones (factor 1000 a millones); desde entonces millones.
+    normalizacion_unidades:
+      - realtime_start_antes_de: "2025-11-13"
+        factor: 1000
+
+  WTREGEN:
+    nombre: "Cuenta general del Tesoro, TGA (H.4.1)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.4.1)"
+    frecuencia: semanal
+    unidades: millones de USD
+    eslabon: FUENTE
+    dia_observacion: miercoles
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+    # Mismo cambio de unidades de FRED que WRESBAL (2025-11-13).
+    normalizacion_unidades:
+      - realtime_start_antes_de: "2025-11-13"
+        factor: 1000
+
+  RRPONTSYD:
+    nombre: "ON RRP: uso de la ventanilla de reverse repo de la Fed"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal de Nueva York"
+    frecuencia: diaria
+    unidades: miles de millones de USD
+    factor_a_millones: 1000
+    eslabon: FUENTE
+    dia_observacion: dia_habil
+    lag_dias_habiles: 0
+    hora_conocido: "16:30"
+    vintages: true
+
+  # ---------- CONDUCTOS (tasas y crédito) ----------
+  DFF:
+    nombre: "DFF: tasa efectiva de fondos federales (diaria)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: CONDUCTOS
+    dia_observacion: diario
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  DGS10:
+    nombre: "Tasa del Tesoro a 10 años (constante)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.15)"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: CONDUCTOS
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  DGS2:
+    nombre: "Tasa del Tesoro a 2 años (constante)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.15)"
+    frecuencia: diaria
+    unidades: porcentaje
+    eslabon: CONDUCTOS
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  # ---------- BANCOS (crédito bancario) ----------
+  TOTLL:
+    nombre: "Préstamos totales de los bancos (H.8, corte miércoles)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.8)"
+    frecuencia: semanal
+    unidades: miles de millones de USD
+    factor_a_millones: 1000
+    eslabon: BANCOS
+    dia_observacion: miercoles
+    lag_dias_habiles: 2
+    hora_conocido: "16:15"
+    vintages: true
+
+  DRTSCILM:
+    nombre: "SLOOS: porcentaje neto de bancos endureciendo crédito"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (SLOOS)"
+    frecuencia: trimestral
+    unidades: porcentaje neto
+    eslabon: BANCOS
+    dia_observacion: inicio_trimestre
+    lag_dias_calendario: 45
+    hora_conocido: "16:30"
+    vintages: true
+
+  # ---------- MERCADOS (condiciones y posicionamiento) ----------
+  NFCI:
+    nombre: "Índice de condiciones financieras de Chicago"
+    fuente: "FRED (St. Louis Fed) / Banco de la Reserva Federal de Chicago"
+    frecuencia: semanal
+    unidades: índice
+    eslabon: MERCADOS
+    dia_observacion: viernes
+    lag_dias_habiles: 3
+    hora_conocido: "08:30"
+    vintages: true
+
+  VIXCLS:
+    nombre: "VIX de cierre"
+    fuente: "FRED (St. Louis Fed) / Cboe"
+    frecuencia: diaria
+    unidades: índice
+    eslabon: MERCADOS
+    dia_observacion: dia_habil
+    lag_dias_habiles: 0
+    hora_conocido: "16:30"
+    vintages: true
+
+  BAA10Y:
+    nombre: "Spread de crédito BAA - Tesoro 10 años"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.15)"
+    frecuencia: diaria
+    unidades: puntos porcentuales
+    eslabon: CONDUCTOS
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  # ---------- SATÉLITE CHINA ----------
+  TRESEGCNM052N:
+    nombre: "Reservas internacionales de China (sin oro)"
+    fuente: "FRED (St. Louis Fed) / Fondo Monetario Internacional"
+    frecuencia: mensual
+    unidades: millones de USD
+    eslabon: SATELITE
+    dia_observacion: primer_dia_mes
+    lag_dias_calendario: 15
+    hora_conocido: "16:30"
+    vintages: true
+    # FRED paso la serie a millones el 2024-10-14: antes venia en dolares.
+    normalizacion_unidades:
+      - realtime_start_antes_de: "2024-10-14"
+        factor: 0.000001
+
+  DEXCHUS:
+    nombre: "Tipo de cambio yuan/dólar (H.10)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.10)"
+    frecuencia: diaria
+    unidades: yuanes por USD
+    eslabon: SATELITE
+    dia_observacion: dia_habil
+    lag_dias_habiles: 1
+    hora_conocido: "16:30"
+    vintages: true
+
+  QCNCAM770A:
+    nombre: "Crédito total al sector no financiero de China (BIS, % del PIB)"
+    fuente: "FRED (St. Louis Fed) / Banco de Pagos Internacionales (BIS)"
+    frecuencia: trimestral
+    unidades: porcentaje del PIB
+    eslabon: SATELITE
+    dia_observacion: inicio_trimestre
+    lag_dias_calendario: 25
+    hora_conocido: "16:30"
+    vintages: true
+
+  QCNR628BIS:
+    nombre: "Precios inmobiliarios reales de China (BIS)"
+    fuente: "FRED (St. Louis Fed) / Banco de Pagos Internacionales (BIS)"
+    frecuencia: trimestral
+    unidades: índice 2010=100
+    eslabon: SATELITE
+    dia_observacion: inicio_trimestre
+    lag_dias_calendario: 25
+    hora_conocido: "16:30"
+    vintages: true

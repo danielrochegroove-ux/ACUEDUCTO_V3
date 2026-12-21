@@ -1,0 +1,19 @@
+# Secretos locales — nunca versionar
+.env
+
+# Cachés y artefactos de Python
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Datos derivados y salidas (se regeneran)
+data/processed/
+outputs/*
+# Se archivan solo los reportes de auditoria (reproducibles con su comando)
+!outputs/sensibilidad.md
+!outputs/sensibilidad.csv
+!outputs/diferencias_v2_v3.csv
+!outputs/diferencias_v2_v3_ejemplos_panel.csv
+!outputs/diferencias_v2_v3_links.csv
+!outputs/diferencias_v2_v3_indicadores.csv
+!outputs/diferencias_v2_v3_recientes.csv
