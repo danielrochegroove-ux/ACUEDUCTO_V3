@@ -1,7 +1,7 @@
 # ACUEDUCTO v3 — Documento de diseño
 
 **Fecha:** 2026-12-20
-**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela y auditoría; 2026-12-21). Pendiente: informe-clase y web.
+**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela, informe-clase y auditoría; 2026-12-21). Pendiente: web/.bat de activación.
 **Carpeta:** `D:\ACUEDUCTO_V3` (ACUEDUCTO v2 en `D:\ACUEDUCTO` queda intacto como línea base).
 
 ---
@@ -581,15 +581,19 @@ Decisiones tomadas (2026-12-20):
 11. CHINA satélite: crédito, yuan, reservas, inmobiliario.
 12. Cómo leer el informe y decidir sin adivinar.
 
-### 17.4 Implementación del informe-clase (pendiente)
+### 17.4 Implementación del informe-clase (implementado 2026-12-21)
 
-- `config/syllabus.yml`: 12 lecciones, orden, preguntas del mini-ejercicio.
+- `config/syllabus.yml`: 12 lecciones, orden, repaso espaciado (pasos configurables),
+  mini-ejercicios con respuesta oculta, textos curados con slots de datos.
 - `config/glosario.yml`: términos y definiciones en criollo.
-- Plantilla de informe en `src/acueducto_v3/report/`: resumen arriba, clase con
-  desplegables, respuestas ocultas.
-- Ciclo de la lección según fecha de inicio en config; sin estado extra.
-- Tests: todo término usado está en el glosario; el ciclo está completo; el
-  informe incluye las 8 secciones y no contiene recomendaciones de compra/venta.
+- Generador en `src/acueducto_v3/report/generador.py` (CLI `src/acueducto_v3/informe.py`):
+  resumen arriba, clase completa desplegable, respuestas y detalle técnico ocultos en
+  `outputs/informe.md` y `outputs/informe.html`.
+- Ciclo de la lección según `fecha_inicio_ciclo` en config; sin estado extra.
+- Historia retrospectiva sin precios de destinos (D-04) con n, mediana, % negativos y épocas.
+- Tests `tests/test_informe.py`: todo término usado está en el glosario; el ciclo está
+  completo; el informe incluye las 8 secciones, valores dorados, respuestas ocultas y no
+  contiene recomendaciones de compra/venta; la auditoría reconstruye y compara el informe.
 
 
 ## 18. Disciplina anti-deuda

@@ -34,6 +34,7 @@ def test_auditoria_todos_los_controles_pasan(auditoria_resultado):
         "Contrato de panel semanal",
         "Contrato de diagnostico",
         "Cobertura completa",
+        "Informe-clase reconstruido",
     ):
         assert clave in nombres, clave
 
@@ -111,6 +112,29 @@ def test_documento_auditoria_y_limites(auditoria_resultado):
         assert clave in texto, clave
     assert "nan%" not in texto
     assert "**PASS**" in texto
+
+
+def test_informe_reconstruido_y_deteccion_de_cambio(tmp_path, monkeypatch, auditoria_resultado, panel_construido, diag, reglas, catalogo):
+    estado = auditoria_resultado["informe"]
+    assert estado["md"] == "coinciden"
+    assert estado["html"] == "coinciden"
+    assert len(estado["hash_md"]) == 64
+
+    from acueducto_v3.report import generador as informe
+
+    monkeypatch.setattr(informe, "INFORME_MD", tmp_path / "informe.md")
+    monkeypatch.setattr(informe, "INFORME_HTML", tmp_path / "informe.html")
+    md_path, html_path = informe.escribir_informe(
+        informe.generar_informe(
+            panel_construido, diag, auditoria_resultado["cobertura"],
+            reglas=reglas, catalogo=catalogo,
+        )
+    )
+    ok = auditoria._comparar_informe(panel_construido, diag, auditoria_resultado["cobertura"], reglas, catalogo)
+    assert ok["ok"] is True and ok["md"] == "coinciden" and ok["html"] == "coinciden"
+    md_path.write_text(md_path.read_text(encoding="utf-8") + "alterado", encoding="utf-8")
+    malo = auditoria._comparar_informe(panel_construido, diag, auditoria_resultado["cobertura"], reglas, catalogo)
+    assert malo["ok"] is False and malo["md"] == "difieren" and malo["html"] == "coinciden"
 
 
 def test_hash_cambia_si_cambia_dato(panel_construido):

@@ -318,6 +318,41 @@ def construir_cobertura(
     return pd.DataFrame(filas)
 
 
+def _comparar_informe(
+    panel_v3: pd.DataFrame,
+    diag_v3: pd.DataFrame,
+    cobertura: pd.DataFrame,
+    reglas: dict,
+    catalogo: dict,
+) -> dict[str, Any]:
+    from .report import generador as informe
+
+    try:
+        resultado = informe.generar_informe(
+            panel_v3, diag_v3, cobertura, reglas=reglas, catalogo=catalogo
+        )
+    except Exception as exc:
+        return {
+            "ok": False, "md": "error", "html": "error", "hash_md": None,
+            "detalle": f"no se pudo reconstruir el informe: {exc}",
+        }
+
+    def _comparar(ruta: Path, contenido: str) -> str:
+        if not ruta.exists():
+            return "sin_salida_previa"
+        guardado = ruta.read_text(encoding="utf-8")
+        return "coinciden" if guardado == contenido else "difieren"
+
+    estado_md = _comparar(informe.INFORME_MD, resultado["markdown"])
+    estado_html = _comparar(informe.INFORME_HTML, resultado["html"])
+    hash_md = hashlib.sha256(resultado["markdown"].encode("utf-8")).hexdigest()
+    ok = estado_md in {"coinciden", "sin_salida_previa"} and estado_html in {"coinciden", "sin_salida_previa"}
+    detalle = (
+        f"informe.md={estado_md}; informe.html={estado_html}; hash_md={hash_md[:12]}…"
+    )
+    return {"ok": ok, "md": estado_md, "html": estado_html, "hash_md": hash_md, "detalle": detalle}
+
+
 def ejecutar_auditoria(
     panel_v3: pd.DataFrame | None = None,
     diag_v3: pd.DataFrame | None = None,
@@ -405,6 +440,9 @@ def ejecutar_auditoria(
     _check(checks, "Cobertura completa (serie, fuente, unidades, fechas, hash)", not problemas_cob,
            f"{len(cobertura)} filas de cobertura; {cobertura['grupo'].nunique()} grupos" if not problemas_cob else "; ".join(problemas_cob))
 
+    informe_estado = _comparar_informe(panel_v3, diag_v3, cobertura, reglas, catalogo)
+    _check(checks, "Informe-clase reconstruido coincide con outputs", informe_estado["ok"], informe_estado["detalle"])
+
     resumen = diagnostico.resumen_ultimo(diag_v3, reglas)
     ok_global = all(c["estado"] == "PASS" for c in checks)
     return {
@@ -420,6 +458,7 @@ def ejecutar_auditoria(
         "resumen": resumen,
         "reglas": reglas,
         "catalogo": catalogo,
+        "informe": informe_estado,
     }
 
 
@@ -472,6 +511,8 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
         f"- Diagnóstico: hash `{resultado['diag_hash'][:16]}…`",
         f"- Procesados: panel={resultado['procesados']['panel']} ({resultado['procesados']['detalle_panel']}); "
         f"diagnostico={resultado['procesados']['diagnostico']} ({resultado['procesados']['detalle_diag']})",
+        f"- Informe-clase: md={resultado['informe']['md']}; html={resultado['informe']['html']}; "
+        f"hash md `{(resultado['informe']['hash_md'] or '')[:16]}…`",
         "",
         "## Controles",
         "",

@@ -6,11 +6,12 @@ Sin red: reconstruye desde los crudos guardados y verifica hashes, contratos y c
 
 ## Resultado global
 
-- Controles PASS: **30** | FALLA: **0**
+- Controles PASS: **31** | FALLA: **0**
 - Estado: **PASS**
 - Panel: 311 filas × 38 columnas; hash `87dd578d5341064a…`
 - Diagnóstico: hash `6f6c14415ed2d30b…`
 - Procesados: panel=coinciden (hash=87dd578d5341…; filas=311; columnas=38); diagnostico=coinciden (hash=6f6c14415ed2…; filas=311; columnas=60)
+- Informe-clase: md=coinciden; html=coinciden; hash md `ca4b9507593f7f68…`
 
 ## Controles
 
@@ -46,6 +47,7 @@ Sin red: reconstruye desde los crudos guardados y verifica hashes, contratos y c
 | Panel reconstruido coincide con data/processed | PASS | hash=87dd578d5341…; filas=311; columnas=38 |
 | Diagnostico reconstruido coincide con data/processed | PASS | hash=6f6c14415ed2…; filas=311; columnas=60 |
 | Cobertura completa (serie, fuente, unidades, fechas, hash) | PASS | 24 filas de cobertura; 3 grupos |
+| Informe-clase reconstruido coincide con outputs | PASS | informe.md=coinciden; informe.html=coinciden; hash_md=ca4b9507593f… |
 
 ## Último diagnóstico reconstruido
 

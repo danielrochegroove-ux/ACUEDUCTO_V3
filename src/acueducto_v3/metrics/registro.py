@@ -31,6 +31,8 @@ class Metrica:
     polaridad: str | None
     puntua: bool
     calcular: Callable[[pd.DataFrame], pd.Series]
+    series: tuple[str, ...] = ()
+    unidad: str = ""
 
 
 def _corr_reservas_prestamos(panel: pd.DataFrame) -> pd.Series:
@@ -51,6 +53,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["Liquidez_neta"].diff(4),
+        series=("WALCL", "RRPONTSYD", "WTREGEN"),
+        unidad="millones_usd",
     ),
     Metrica(
         "FUENTE_transmision",
@@ -61,6 +65,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["WRESBAL"] / p["Liquidez_neta"].replace(0, np.nan),
+        series=("WRESBAL", "WALCL", "RRPONTSYD", "WTREGEN"),
+        unidad="razon",
     ),
     Metrica(
         "FUENTE_tga_4s",
@@ -72,6 +78,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["TGA"].diff(4),
+        series=("WTREGEN",),
+        unidad="millones_usd",
     ),
     # ---------- FONDEO (plomería fina / presión overnight) ----------
     Metrica(
@@ -84,6 +92,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["SOFR_IORB_bp_sem_prom"],
+        series=("SOFR", "IORB"),
+        unidad="puntos_base",
     ),
     Metrica(
         "FONDEO_sofr_iorb_max",
@@ -95,6 +105,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["SOFR_IORB_bp_sem_max"],
+        series=("SOFR", "IORB"),
+        unidad="puntos_base",
     ),
     Metrica(
         "FONDEO_effr_iorb_prom",
@@ -106,6 +118,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["EFFR_IORB_bp_sem_prom"],
+        series=("EFFR", "IORB"),
+        unidad="puntos_base",
     ),
     Metrica(
         "FONDEO_effr_iorb_max",
@@ -117,6 +131,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["EFFR_IORB_bp_sem_max"],
+        series=("EFFR", "IORB"),
+        unidad="puntos_base",
     ),
     Metrica(
         "FONDEO_srp_prom_4s",
@@ -129,6 +145,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["SRP_prom_4s_millones"],
+        series=("SRP_SRF",),
+        unidad="millones_usd",
     ),
     # ---------- CONDUCTOS (tasas y crédito) ----------
     Metrica(
@@ -141,6 +159,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["DFF"].diff(26),
+        series=("DFF",),
+        unidad="puntos_porcentuales",
     ),
     Metrica(
         "CONDUCTOS_curva_10y2y",
@@ -152,6 +172,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["Curva_10Y2Y"],
+        series=("DGS10", "DGS2"),
+        unidad="puntos_porcentuales",
     ),
     Metrica(
         "CONDUCTOS_baa10y",
@@ -163,6 +185,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["BAA10Y"],
+        series=("BAA10Y",),
+        unidad="puntos_porcentuales",
     ),
     # ---------- BANCOS (crédito bancario) ----------
     Metrica(
@@ -175,6 +199,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         _corr_reservas_prestamos,
+        series=("WRESBAL", "TOTLL"),
+        unidad="indice",
     ),
     Metrica(
         "BANCOS_dessincronia_8s",
@@ -186,6 +212,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: _corr_reservas_prestamos(p).shift(8) - _corr_reservas_prestamos(p),
+        series=("WRESBAL", "TOTLL"),
+        unidad="indice",
     ),
     Metrica(
         "BANCOS_prestamos_4s",
@@ -197,6 +225,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["TOTLL"].diff(4),
+        series=("TOTLL",),
+        unidad="millones_usd",
     ),
     Metrica(
         "BANCOS_sloos",
@@ -208,6 +238,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["SLOOS"],
+        series=("DRTSCILM",),
+        unidad="porcentaje",
     ),
     # ---------- MERCADOS (condiciones y posicionamiento) ----------
     Metrica(
@@ -219,6 +251,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["NFCI"],
+        series=("NFCI",),
+        unidad="indice",
     ),
     Metrica(
         "MERCADOS_nfci_vel_8s",
@@ -229,6 +263,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["NFCI"].diff(8),
+        series=("NFCI",),
+        unidad="indice",
     ),
     Metrica(
         "MERCADOS_vix",
@@ -239,6 +275,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["VIX"],
+        series=("VIXCLS",),
+        unidad="indice",
     ),
     Metrica(
         "MERCADOS_cot_4s",
@@ -250,6 +288,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["CO_LevFunds_Net"].diff(4),
+        series=("CO_LevFunds_Net",),
+        unidad="contratos",
     ),
     # ---------- SATÉLITE CHINA ----------
     Metrica(
@@ -261,6 +301,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["CN_CreditoPIB"].diff(52),
+        series=("QCNCAM770A",),
+        unidad="puntos_porcentuales",
     ),
     Metrica(
         "CHINA_reservas_52s",
@@ -271,6 +313,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["CN_Reservas"].diff(52),
+        series=("TRESEGCNM052N",),
+        unidad="millones_usd",
     ),
     Metrica(
         "CHINA_yuan_26s",
@@ -282,6 +326,8 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: p["CN_Yuan"].diff(26),
+        series=("DEXCHUS",),
+        unidad="yuanes",
     ),
     Metrica(
         "CHINA_inmob_52s",
@@ -292,6 +338,8 @@ METRICAS: tuple[Metrica, ...] = (
         "bajo_malo",
         True,
         lambda p: p["CN_Inmob"].diff(52),
+        series=("QCNR628BIS",),
+        unidad="indice",
     ),
     # ---------- CONTEXTO (no puntúa) ----------
     Metrica(
@@ -303,6 +351,8 @@ METRICAS: tuple[Metrica, ...] = (
         None,
         False,
         lambda p: p["SOFR_EFFR_bp"],
+        series=("SOFR", "EFFR"),
+        unidad="puntos_base",
     ),
     Metrica(
         "FONDEO_contexto_volumen_sofr",
@@ -314,6 +364,8 @@ METRICAS: tuple[Metrica, ...] = (
         None,
         False,
         lambda p: p["SOFR_volumen_billones_usd"],
+        series=("SOFR_NYFED",),
+        unidad="miles_de_millones_usd",
     ),
     Metrica(
         "FONDEO_contexto_srp_uso_dia",
@@ -325,6 +377,8 @@ METRICAS: tuple[Metrica, ...] = (
         None,
         False,
         lambda p: p["SRP_uso_dia_millones"],
+        series=("SRP_SRF",),
+        unidad="millones_usd",
     ),
     Metrica(
         "MERCADOS_contexto_cot_assetmgr_4s",
@@ -336,6 +390,8 @@ METRICAS: tuple[Metrica, ...] = (
         None,
         False,
         lambda p: p["CO_AssetMgr_Net"].diff(4),
+        series=("CO_AssetMgr_Net",),
+        unidad="contratos",
     ),
     Metrica(
         "FUENTE_contexto_rrp_nivel",
@@ -347,6 +403,8 @@ METRICAS: tuple[Metrica, ...] = (
         None,
         False,
         lambda p: p["RRP"],
+        series=("RRPONTSYD",),
+        unidad="millones_usd",
     ),
 )
 

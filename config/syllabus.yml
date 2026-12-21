@@ -1,0 +1,390 @@
+# ACUEDUCTO v3 — guion curado de la clase semanal (modo aprendiz).
+# Textos fijos en criollo + datos por slots ({slot}). El informe NO los inventa con IA.
+# Un concepto nuevo por semana, ciclo de 12 semanas, repaso espaciado y mini-ejercicio.
+version: 1
+
+# El ciclo se calcula solo con la fecha de corte; no se guarda estado aparte.
+fecha_inicio_ciclo: "2021-01-08"
+# Repaso espaciado: lecciones anteriores que se repasan (en semanas hacia atrás, módulo 12).
+repaso_pasos: [1, 3]
+
+resumen:
+  que_paso_cambio: "Cambió la lectura: la luz pasó de {luz_anterior} a {luz} y el estado global de {estado_global_anterior} a {estado_global}."
+  que_paso_sin_cambio: "La luz sigue en {luz} y el estado global sigue en {estado_global}; el mínimo pasó de {pct_global_anterior} a {pct_global}."
+  que_paso_movio: "Sin cambio de luz ni de estado global; el eslabón que más se movió en la semana fue {eslabon_movio} (percentil de {eslabon_movio_antes} a {eslabon_movio_despues})."
+  que_paso_primer_corte: "Primer corte con diagnóstico global válido: luz {luz}, estado global {estado_global} ({pct_global})."
+  que_no_cambio: "No cambiaron la luz ({luz}) ni el estado global ({estado_global}); {n_links_iguales} de 5 eslabones mantuvieron su estado."
+  vigilar: "Vigilar el eslabón {eslabon_debil} (peor pieza: {pieza_debil}) y la vulnerabilidad activa: {vulnerabilidad_resumen}."
+  vigilar_sin_vulnerabilidad: "Vigilar el eslabón {eslabon_debil} (peor pieza: {pieza_debil}); no hay banderas de vulnerabilidad activas."
+  nota: "Lectura actual, no consejo: este informe no recomienda comprar ni vender."
+
+diagnostico:
+  intro: "El estado y la luz salen de percentiles propios y de la regla del peor indicador; la vulnerabilidad se muestra aparte y nunca se convierte en un puntaje único."
+  fondeo_doble_capa: "Nota de doble capa en FONDEO: la salud propia del peor indicador es {fondeo_peor_salud}, pero el percentil histórico del eslabón es {fondeo_pct} ({fondeo_estado}). La regla usa la segunda capa; la diferencia está documentada en la paradoja FONDEO de la sensibilidad."
+  vulnerabilidad_titulo: "Vulnerabilidad (aparte del estado, sin puntaje único)"
+
+lectura_cambia:
+  actual: "Hoy la luz es {luz}: {motivo_luz}."
+  mejorar: "Para dejar de estar en ROJA, el mínimo de los cinco eslabones debe llegar a {umbral_salir_roja} y ningún eslabón puede quedar en ESTRES o CRISIS. Para VERDE, los cinco eslabones deben estar SANO y el mínimo debe llegar a {umbral_verde}; hoy el mínimo es {pct_global}."
+  empeorar: "La lectura empeoraría a CRISIS si el peor eslabón baja de {umbral_estres} (hoy el mínimo es {pct_global}); el eslabón más débil hoy es {eslabon_debil}."
+
+historia:
+  situacion: "Semanas con el mismo estado global que hoy ({estado_global}) desde {fecha_inicio_calibracion}, con al menos 4 semanas posteriores para medir el resultado."
+  variable: "Resultado medido: cambio de la liquidez neta en las 4 semanas siguientes, en millones de USD (M USD)."
+  aviso: "Esto es historia retrospectiva con los datos disponibles ({fecha_inicio_calibracion} a {fecha_corte}); no es una predicción ni una recomendación. La muestra es corta y puede no repetirse. No incluye precios de activos: esa fuente de cierre quedó fuera del MVP (D-04)."
+  sin_casos: "No hay semanas suficientes con ese estado y resultado posterior."
+  epocas:
+    - nombre: "2021-2022"
+      desde: "2021-01-01"
+      hasta: "2022-12-31"
+    - nombre: "2023-2024"
+      desde: "2023-01-01"
+      hasta: "2024-12-31"
+    - nombre: "2025-2026"
+      desde: "2025-01-01"
+      hasta: "2026-12-31"
+
+eslabones:
+  FUENTE:
+    explicacion: >
+      El tanque: cuánta liquidez neta hay y cuánto de eso llega de verdad a las reservas
+      de los bancos. Si el tanque baja o la transmisión se cae, los bancos sienten el golpe.
+  FONDEO:
+    explicacion: >
+      La plomería fina: precio del dinero a un día (SOFR y EFFR contra el piso IORB) y uso
+      de la ventanilla SRP. Mide presión overnight y colchón; se lee aparte del tanque.
+  CONDUCTOS:
+    explicacion: >
+      Tasas y crédito: si la Fed aprieta (DFF en 26 semanas), cómo está la curva 10y-2y y
+      cuánto cobra el mercado por prestar a empresas (BAA10Y).
+  BANCOS:
+    explicacion: >
+      Crédito bancario: si los préstamos crecen (TOTLL), si los bancos endurecen estándares
+      (SLOOS) y si reservas y préstamos se mueven sincronizados.
+  MERCADOS:
+    explicacion: >
+      Condiciones financieras y posicionamiento: tensión (NFCI y su cambio en 8 semanas),
+      volatilidad (VIX) y posición neta de fondos apalancados y gestoras en el S&P 500 (COT).
+  CHINA:
+    explicacion: >
+      Satélite aparte: crédito total, reservas internacionales, yuan e inmobiliario. No entra
+      al estado global; se lee como viento a favor, neutro o en contra.
+
+decision:
+  - "¿Qué está pasando y qué tan frágil es el sistema? (mirá la luz, el estado global, el eslabón más débil y el bloque de vulnerabilidad)."
+  - "¿Mi exposición actual aguanta si esto se deteriora? (el sistema no decide por vos ni te dice qué hacer)."
+  - "¿Qué condición concreta me haría cambiar de postura? (definila de antemano por escrito, no después de un movimiento)."
+
+lecciones:
+  - id: 1
+    titulo: "Qué es liquidez y el mapa del sistema"
+    que_es: >
+      La liquidez es la facilidad para conseguir efectivo. El sistema la ordena como un
+      acueducto: viene el agua del tanque (FUENTE), pasa por la plomería fina (FONDEO),
+      sigue por las cañerías de tasas y crédito (CONDUCTOS), llega a los bancos (BANCOS)
+      y se refleja en los mercados (MERCADOS). China se mira como satélite aparte.
+    como_se_calcula: >
+      Cada eslabón tiene indicadores; cada indicador se lee por su percentil de salud
+      dentro de su propia historia; el peor indicador del eslabón manda. El estado global
+      es el peor de los cinco eslabones y la luz aplica la regla anti-escondite.
+    que_no_es: >
+      No es el precio de las acciones ni una señal de trading; tampoco es la cantidad de
+      dinero en el bolsillo de la gente. Es una lectura de la plomería del sistema financiero.
+    mapa: "FUENTE -> FONDEO -> CONDUCTOS -> BANCOS -> MERCADOS (satélite: CHINA)."
+    ejemplo: >
+      Al {fecha_corte} la liquidez neta es {liquidez_neta} y la luz está en {luz} con estado
+      global {estado_global} ({pct_global}); el eslabón más débil es {eslabon_debil}.
+    repaso_linea: "Mapa del acueducto: hoy {luz} / {estado_global} ({pct_global}), eslabón débil {eslabon_debil}."
+    terminos: ["Liquidez", "Liquidez neta", "Eslabón", "Semáforo anti-escondite"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Cuál es el orden de los cinco eslabones del acueducto?"
+        respuesta: "FUENTE -> FONDEO -> CONDUCTOS -> BANCOS -> MERCADOS; CHINA es un satélite aparte."
+      - tipo: repaso
+        pregunta: "¿Qué significa que el estado global sea el peor eslabón?"
+        respuesta: "Que no se promedian eslabones: si uno está mal, el global no puede esconderlo."
+
+  - id: 2
+    titulo: "FUENTE: balance de la Fed, reservas y liquidez neta"
+    que_es: >
+      Es el tanque de agua. Mide cuánta liquidez neta hay (balance total de la Fed menos
+      ON RRP y menos TGA) y cuánto llega a las reservas de los bancos.
+    como_se_calcula: >
+      Liquidez neta = WALCL - ON RRP - TGA. Transmisión = reservas bancarias (WRESBAL)
+      divididas por la liquidez neta. Los cambios se miran en 4 semanas.
+    que_no_es: >
+      No es el estímulo fiscal ni el gasto del gobierno; no mide el ánimo del mercado.
+      Es el nivel del agua del balance de la Reserva Federal.
+    mapa: "Primer eslabón: FUENTE (el tanque); alimenta a FONDEO y al resto."
+    ejemplo: >
+      Balance de la Fed {walcl}; reservas bancarias {wresbal}; TGA {tga}; ON RRP {rrp};
+      liquidez neta {liquidez_neta} ({liquidez_cambio_4s} en 4 semanas). FUENTE está
+      {fuente_estado} con percentil {fuente_pct}.
+    repaso_linea: "FUENTE (tanque): {fuente_estado} ({fuente_pct}); liquidez neta {liquidez_neta}."
+    terminos: ["Balance de la Fed (WALCL)", "Reservas bancarias", "Liquidez neta", "Transmisión"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "Si la liquidez neta es WALCL - ON RRP - TGA, ¿qué le pasa si sube la TGA?"
+        respuesta: "Baja la liquidez neta: la TGA se lleva agua del tanque."
+      - tipo: repaso
+        pregunta: "¿Qué es el estado de un eslabón?"
+        respuesta: "Su lectura por percentil: SANO (>=0.40), ATENCION (>=0.25), ESTRES (>=0.10) o CRISIS (<0.10)."
+
+  - id: 3
+    titulo: "TGA: la cuenta del Tesoro y el drenaje"
+    que_es: >
+      La TGA es la cuenta del Tesoro de EE.UU. en la Reserva Federal. Cuando sube, se lleva
+      reservas bancarias o colchón ON RRP; cuando baja, devuelve agua al sistema.
+    como_se_calcula: >
+      Se usa el nivel de WTREGEN y su cambio en 4 semanas. La bandera de vulnerabilidad de
+      drenaje se activa si la TGA sube en 4 semanas mientras las reservas bancarias bajan.
+    que_no_es: >
+      No es deuda nueva ni gasto público por sí sola; es el saldo de una cuenta.
+    mapa: "Vive en FUENTE; explica movimientos del tanque que también afectan a FONDEO."
+    ejemplo: >
+      TGA hoy {tga} ({tga_cambio_4s} en 4 semanas) y reservas bancarias {reservas_cambio_4s}
+      en el mismo plazo; bandera de drenaje TGA con reservas cayendo: {drenaje_tga}.
+    repaso_linea: "TGA: {tga} ({tga_cambio_4s} en 4 semanas)."
+    terminos: ["Cuenta del Tesoro (TGA)", "Reservas bancarias", "Liquidez neta"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Por qué una TGA que sube puede apretar el sistema?"
+        respuesta: "Porque mueve dinero hacia la cuenta del Tesoro en la Fed y drena reservas o ON RRP."
+      - tipo: repaso
+        pregunta: "¿Qué es la liquidez neta?"
+        respuesta: "El agua del tanque: balance de la Fed menos ON RRP y menos TGA."
+
+  - id: 4
+    titulo: "ON RRP: el colchón de rebose"
+    que_es: >
+      Es la ventanilla donde los fondos de dinero dejan su efectivo sobrante en la Fed.
+      Cuando el sistema tiene exceso de agua, el ON RRP la absorbe como un colchón.
+    como_se_calcula: >
+      Se mira el nivel de RRPONTSYD y su porcentaje del máximo histórico conocido al corte.
+      Se marca como vulnerabilidad: agotado por debajo del 5% del máximo y bajo por debajo del 20%.
+    que_no_es: >
+      No es un estímulo ni una inyección de dinero; es un lugar donde se guarda el sobrante.
+      Que esté cerca de cero no significa que los repos no se usen.
+    mapa: "Vive en FUENTE como colchón y se evalúa en el bloque de vulnerabilidad."
+    ejemplo: >
+      ON RRP hoy {rrp} = {rrp_pct_max} de su máximo histórico; marcado como agotado: {rrp_agotado}.
+      La liquidez neta hoy es {liquidez_neta}.
+    repaso_linea: "ON RRP (colchón): {rrp} ({rrp_pct_max} de su máximo)."
+    terminos: ["Colchón de rebose (ON RRP)", "Vulnerabilidad", "Liquidez neta"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Qué indica que el ON RRP esté cerca de cero?"
+        respuesta: "Que el colchón de rebose se agotó: no queda ese amortiguador de exceso de liquidez."
+      - tipo: repaso
+        pregunta: "¿Cuándo se activa la bandera de drenaje TGA con reservas cayendo?"
+        respuesta: "Cuando la TGA sube en 4 semanas y las reservas bancarias bajan en 4 semanas."
+
+  - id: 5
+    titulo: "Repo y SOFR: presión de fondeo"
+    que_es: >
+      El repo es un préstamo de un día con un bono como garantía. El SOFR es la tasa de ese
+      mercado overnight garantizado en EE.UU.; mide cuánto cuesta conseguir efectivo a un día.
+    como_se_calcula: >
+      Se comparan SOFR, EFFR e IORB. La presión se mide como SOFR - IORB y EFFR - IORB en
+      puntos base, con promedio y máximo de las últimas 5 observaciones conocidas al corte.
+    que_no_es: >
+      No es la tasa que paga una persona por un crédito; es una tasa mayorista de un día.
+      Tampoco es una predicción de crisis: es un termómetro de la plomería fina.
+    mapa: "Vive en FONDEO (la plomería fina), después de FUENTE y antes de CONDUCTOS."
+    ejemplo: >
+      SOFR {sofr} %, EFFR {effr} %, IORB {iorb} %; SOFR-IORB {sofr_iorb_bp} (promedio
+      semanal {sofr_iorb_prom}); SOFR-EFFR {sofr_effr_bp}; volumen SOFR {sofr_volumen}.
+    repaso_linea: "SOFR: {sofr} %; SOFR-IORB {sofr_iorb_bp}."
+    terminos: ["Repo", "SOFR", "EFFR", "Presión de fondeo", "Puntos base (pb)"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "Si SOFR-IORB sube mucho, ¿qué está diciendo?"
+        respuesta: "Que conseguir efectivo a un día se está poniendo más caro que el piso que paga la Fed: hay presión de fondeo."
+      - tipo: repaso
+        pregunta: "¿Para qué sirve el ON RRP según el mapa del acueducto?"
+        respuesta: "Como colchón de rebose que absorbe exceso de liquidez; se evalúa en vulnerabilidad."
+
+  - id: 6
+    titulo: "IORB, EFFR y SRP: piso, referencia y ventanilla"
+    que_es: >
+      El IORB es el interés que la Fed paga por las reservas y actúa como piso del fondeo.
+      El EFFR es la tasa efectiva entre bancos. El SRP/SRF es la ventanilla de repos de pie
+      de la Fed, que presta efectivo contra bonos si el repo se tensa.
+    como_se_calcula: >
+      Se miden los spreads EFFR - IORB y SOFR - IORB en pb. Del SRP se usa el monto aceptado
+      por día, su promedio de 4 semanas (28 días corridos) y su máximo, solo con datos conocidos.
+    que_no_es: >
+      El SRP no es un rescate automático ni un estímulo; es una ventanilla con garantía.
+      El IORB no es una meta de inflación: es una tasa administrada.
+    mapa: "Vive en FONDEO; el IORB es el piso y el SRP/SRF funciona como techo operativo."
+    ejemplo: >
+      IORB {iorb} %, EFFR-IORB {effr_iorb_bp}; SRP promedio 4s {srp_prom_4s} (último día
+      conocido {srp_uso_dia}; hace 4 semanas {srp_hace_4s}); uso del SRP creciendo: {srp_creciente}.
+    repaso_linea: "SRP/SRF: promedio 4s {srp_prom_4s}; IORB {iorb} %."
+    terminos: ["IORB", "EFFR", "SRP/SRF", "Presión de fondeo"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Qué papel cumple el IORB en el fondeo?"
+        respuesta: "Es el piso: lo que la Fed paga por reservas; las tasas de mercado no deberían quedar muy por debajo."
+      - tipo: repaso
+        pregunta: "¿Qué mide el SOFR?"
+        respuesta: "La tasa del repo overnight garantizado; el precio mayorista del efectivo a un día."
+
+  - id: 7
+    titulo: "Vulnerabilidad vs crisis: colchón, drenaje y Fed apretando"
+    que_es: >
+      El estado dice cuánta agua hay; la vulnerabilidad dice cuánto colchón y margen queda
+      para aguantar un golpe. Son dos lecturas distintas y se muestran separadas.
+    como_se_calcula: >
+      Se evalúan condiciones explícitas: colchón ON RRP agotado o bajo, drenaje de TGA con
+      reservas cayendo, Fed apretando (DFF sube en 26 semanas) con colchón bajo, uso creciente
+      del SRP y presión SOFR-IORB en percentil alto de su propia historia.
+    que_no_es: >
+      No es un puntaje único ni una profecía de crisis. Estar vulnerable significa estar sin
+      margen; no significa que el golpe vaya a ocurrir esta semana.
+    mapa: "Es una capa transversal: usa datos de FUENTE y FONDEO, y se muestra aparte del estado."
+    ejemplo: >
+      Estado global {estado_global} ({pct_global}) y luz {luz}. Vulnerabilidad: {vulnerabilidad_resumen}.
+      El colchón ON RRP está en {rrp_pct_max} de su máximo y la presión SOFR-IORB en percentil {presion_pct}.
+    repaso_linea: "Vulnerabilidad: {vulnerabilidad_resumen}."
+    terminos: ["Vulnerabilidad", "Estado del eslabón", "Semáforo anti-escondite", "Doble capa"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Por qué no se mezcla estado con vulnerabilidad en un solo número?"
+        respuesta: "Porque son cosas distintas: cuánta agua hay y cuánto colchón queda; mezclarlas esconde riesgos."
+      - tipo: repaso
+        pregunta: "¿Qué significa presión de fondeo positiva en SOFR-IORB?"
+        respuesta: "Que el repo overnight se está pagando por encima del piso IORB: hay tensión para conseguir efectivo a un día."
+
+  - id: 8
+    titulo: "CONDUCTOS: tasa de la Fed, curva y crédito"
+    que_es: >
+      Son las cañerías de tasas y crédito: la dirección de la Fed (DFF en 26 semanas), la
+      forma de la curva 10y-2y y el spread de crédito corporativo BAA10Y.
+    como_se_calcula: >
+      DFF cambio en 26 semanas (alto es malo), curva DGS10 - DGS2 (baja o invertida es malo)
+      y BAA10Y (alto es malo). Cada uno se lee por su percentil de salud y manda el peor.
+    que_no_es: >
+      La curva invertida no es una garantía de recesión; es una señal de estrechez de tasas.
+      BAA10Y no es la tasa de una empresa puntual: es un promedio de bonos corporativos.
+    mapa: "Vive en CONDUCTOS, después del fondeo y antes de BANCOS."
+    ejemplo: >
+      DFF {dff} % (cambio 26 semanas {dff_26s}); curva 10y-2y {curva}; BAA10Y {baa10y};
+      CONDUCTOS está {conductos_estado} con percentil {conductos_pct}.
+    repaso_linea: "CONDUCTOS: {conductos_estado} ({conductos_pct}); DFF 26s {dff_26s}."
+    terminos: ["CONDUCTOS", "DFF", "Curva 10y-2y", "Spread de crédito (BAA10Y)"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Qué mide la curva 10y-2y?"
+        respuesta: "La diferencia entre la tasa del Tesoro a 10 años y a 2 años; plana o invertida señala estrechez."
+      - tipo: repaso
+        pregunta: "¿Qué es la vulnerabilidad?"
+        respuesta: "Cuánto colchón y margen queda para absorber un golpe; se muestra aparte del estado."
+
+  - id: 9
+    titulo: "BANCOS: préstamos, SLOOS y sincronía"
+    que_es: >
+      El eslabón del crédito bancario: cuánto prestan los bancos (TOTLL), si están endureciendo
+      estándares (SLOOS) y si las reservas y los préstamos se mueven sincronizados.
+    como_se_calcula: >
+      TOTLL cambio en 4 semanas (bajo es malo); SLOOS porcentaje neto que endurece crédito
+      (alto es malo); correlación móvil de 52 semanas entre cambios a 4 semanas de reservas
+      y préstamos, y su desincronización en 8 semanas.
+    que_no_es: >
+      TOTLL no es la bolsa ni el crédito total de la economía; SLOOS es una encuesta de ánimo
+      y estándares, no una medición exacta de rechazos.
+    mapa: "Vive en BANCOS, después de CONDUCTOS y antes de MERCADOS."
+    ejemplo: >
+      TOTLL {totll} ({totll_4s} en 4 semanas); SLOOS {sloos}; correlación reservas-préstamos
+      52s {corr_52s}; desincronización 8s {dessincronia_8s}; BANCOS {bancos_estado} ({bancos_pct}).
+    repaso_linea: "BANCOS: {bancos_estado} ({bancos_pct}); SLOOS {sloos}."
+    terminos: ["BANCOS", "TOTLL", "SLOOS"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "Si SLOOS sube, ¿qué suele pasar con el crédito bancario?"
+        respuesta: "Más bancos endurecen estándares: prestan con más cuidado y el crédito puede frenarse."
+      - tipo: repaso
+        pregunta: "¿Qué indica una curva 10y-2y invertida?"
+        respuesta: "Estrechez en las tasas: el tramo corto rinde más que el largo."
+
+  - id: 10
+    titulo: "MERCADOS: NFCI, VIX y COT"
+    que_es: >
+      Condiciones financieras y posicionamiento: tensión general (NFCI), volatilidad (VIX) y
+      la posición neta de fondos apalancados y gestoras en futuros del S&P 500 (COT).
+    como_se_calcula: >
+      NFCI (alto es tenso) y su cambio en 8 semanas; VIX de cierre (alto es malo); COT de
+      fondos apalancados, cambio en 4 semanas de su posición neta (baja es malo). Manda el peor.
+    que_no_es: >
+      El VIX no mide si el mercado va a subir o bajar; el COT no es una señal de compra o
+      venta: es contexto de posicionamiento.
+    mapa: "Vive en MERCADOS, el último eslabón de EE.UU.; CHINA va aparte como satélite."
+    ejemplo: >
+      NFCI {nfci} (cambio 8 semanas {nfci_8s}); VIX {vix}; COT fondos apalancados neto
+      {cot_lev_net} ({cot_lev_4s} en 4 semanas); MERCADOS está {mercados_estado} ({mercados_pct}).
+    repaso_linea: "MERCADOS: {mercados_estado} ({mercados_pct}); VIX {vix}."
+    terminos: ["MERCADOS", "NFCI", "VIX", "COT"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Qué mide el COT que usa el sistema?"
+        respuesta: "La posición neta en futuros del S&P 500 de fondos apalancados y gestoras, con datos del martes publicados el viernes."
+      - tipo: repaso
+        pregunta: "¿Qué mide el SLOOS?"
+        respuesta: "El porcentaje neto de bancos que endurecen estándares de crédito."
+
+  - id: 11
+    titulo: "CHINA satélite: crédito, yuan, reservas e inmobiliario"
+    que_es: >
+      China se mira como satélite, separado del estado global de EE.UU.: crédito total como
+      porcentaje del PIB, reservas internacionales, tipo de cambio del yuan y precios
+      inmobiliarios reales.
+    como_se_calcula: >
+      Cambios a 52 semanas del crédito y del inmobiliario, cambio a 52 semanas de reservas y
+      cambio a 26 semanas del yuan (DEXCHUS). Se aplican las fuentes realtime y vintages;
+      no se rellena con lags fijos cuando la fuente publica tarde.
+    que_no_es: >
+      No es un eslabón del semáforo global ni una predicción de lo que hará el mercado chino;
+      es un viento de contexto que puede estar a favor, neutro o en contra.
+    mapa: "Satélite: se muestra al final de la foto, fuera del mínimo de los cinco eslabones."
+    ejemplo: >
+      Crédito China {cn_credito} % del PIB (cambio 52 semanas {cn_credito_52s}); reservas
+      {cn_reservas} (cambio 52 semanas {cn_reservas_52s}); yuan {cn_yuan} (cambio 26 semanas
+      {cn_yuan_26s}); inmobiliario {cn_inmob} (cambio 52 semanas {cn_inmob_52s}); CHINA está
+      {china_estado} ({china_pct}).
+    repaso_linea: "CHINA: {china_estado} ({china_pct})."
+    terminos: ["CHINA satélite", "Point-in-time (PIT)", "Cobertura"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Por qué China no entra al estado global?"
+        respuesta: "Porque es un satélite de contexto: el estado global usa los cinco eslabones de EE.UU. y China se informa aparte."
+      - tipo: repaso
+        pregunta: "¿Qué significa NFCI positivo?"
+        respuesta: "Que las condiciones financieras están más tensas que en su promedio histórico."
+
+  - id: 12
+    titulo: "Cómo leer el informe y decidir sin adivinar"
+    que_es: >
+      Una forma de leer el sistema en orden: resumen de 60 segundos, foto por eslabón,
+      diagnóstico, vulnerabilidad y preguntas para tu decisión personal. El sistema informa;
+      la decisión es tuya.
+    como_se_calcula: >
+      La lectura no es un puntaje único: se lee la luz con el estado global, el eslabón más
+      débil, el percentil y la tendencia de cada eslabón, y por separado las banderas de
+      vulnerabilidad. Los umbrales y ventanas están declarados en el diseño y auditados.
+    que_no_es: >
+      No es una recomendación de compra o venta, ni una predicción de corto plazo, ni una
+      noticia. Sirve para ubicarse con menos ruido y entender qué mirar.
+    mapa: "Cierre del ciclo: conecta todos los eslabones, la vulnerabilidad y la cobertura."
+    ejemplo: >
+      Hoy: luz {luz}, estado global {estado_global} ({pct_global}), eslabón débil {eslabon_debil}.
+      Para salir de ROJA el mínimo debe llegar a {umbral_salir_roja}; para VERDE, a
+      {umbral_verde} y todos los eslabones en SANO.
+    repaso_linea: "Lectura de hoy: {luz} / {estado_global} ({pct_global})."
+    terminos: ["Percentil de salud", "Umbral de estado", "Tendencia", "Cobertura", "Point-in-time (PIT)"]
+    ejercicio:
+      - tipo: nuevo
+        pregunta: "¿Qué revisás primero para ubicarte en 60 segundos?"
+        respuesta: "Fecha de corte, luz, estado global, eslabón más débil y vulnerabilidad activa."
+      - tipo: repaso
+        pregunta: "¿Qué significa point-in-time?"
+        respuesta: "Usar cada dato solo desde la fecha y hora en que se conoció, nunca antes."

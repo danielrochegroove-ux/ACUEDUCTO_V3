@@ -1,0 +1,148 @@
+# ACUEDUCTO v3 — glosario acumulado en criollo.
+# Textos curados (sin IA): cada término se define una vez y no se edita en cada corrida.
+# Claves = término tal como aparece en la lección; definición = explicación llana.
+version: 1
+
+terminos:
+  Liquidez: >
+    Es la facilidad para conseguir dinero efectivo cuando se necesita. En este sistema
+    se mira la liquidez del sistema financiero de EE.UU. como el agua de un acueducto:
+    el nivel del tanque y la presión en las cañerías finas.
+  Liquidez neta: >
+    Es el agua disponible en el tanque: balance total de la Fed (WALCL) menos la cuenta
+    del Tesoro (TGA) y menos el colchón de rebose (ON RRP). Se calcula como
+    WALCL - ON RRP - TGA, en millones de USD.
+  Balance de la Fed (WALCL): >
+    Es el tamaño total del balance de la Reserva Federal (sus activos y pasivos), que
+    se publica semanalmente en el reporte H.4.1. En este sistema se mide en millones
+    de USD y se conoce el jueves a las 16:30 ET.
+  Reservas bancarias: >
+    Es el dinero que los bancos tienen depositado en la Reserva Federal (serie WRESBAL).
+    Es el nivel de agua que de verdad llega a los bancos para operar y liquidar pagos.
+  Cuenta del Tesoro (TGA): >
+    Es la cuenta que el Tesoro de EE.UU. tiene en la Reserva Federal (serie WTREGEN).
+    Cuando sube, se lleva reservas bancarias; cuando baja, las devuelve.
+  Colchón de rebose (ON RRP): >
+    Es la ventanilla donde los fondos de dinero pueden dejar su efectivo sobrante en la
+    Fed (serie RRPONTSYD). Funciona como un colchón que absorbe exceso de liquidez;
+    si está cerca de cero, el sistema queda sin ese amortiguador.
+  TGA: >
+    Sigla de la Cuenta del Tesoro de EE.UU. en la Reserva Federal; ver la entrada
+    completa en "Cuenta del Tesoro (TGA)".
+  ON RRP: >
+    Sigla de la ventanilla de reverse repo overnight de la Fed; ver "Colchón de rebose (ON RRP)".
+  SRP: >
+    Sigla de la Standing Repo Facility (ventanilla de repos de pie de la Fed);
+    ver "SRP/SRF".
+  FUENTE: >
+    Primer eslabón del acueducto: el tanque de liquidez neta y las reservas bancarias.
+  Transmisión: >
+    Es la proporción de la liquidez neta que efectivamente llega a las reservas bancarias:
+    WRESBAL dividido por la liquidez neta. Si baja, el agua del tanque no está llegando
+    a los bancos.
+  FONDEO: >
+    Es el eslabón de la plomería fina: cuánto cuesta y cuán fácil es conseguir efectivo
+    a un día (overnight) y cuánto colchón queda disponible.
+  Repo: >
+    Es un préstamo de muy corto plazo (normalmente de un día) con un bono como garantía.
+    Visto desde quien presta el dinero se llama reverse repo.
+  SOFR: >
+    Es la tasa de interés del repo overnight garantizado en EE.UU. (Secured Overnight
+    Financing Rate). Mide el precio del dinero a un día con garantía; se publica al día
+    hábil siguiente alrededor de las 08:00 ET.
+  EFFR: >
+    Es la tasa efectiva de fondos federales: el interés promedio que se cobran los bancos
+    entre sí por prestarse reservas a un día. Se publica al día hábil siguiente.
+  IORB: >
+    Es la tasa que la Reserva Federal paga a los bancos por sus reservas depositadas en
+    la Fed (Interest on Reserve Balances). Funciona como piso de las tasas de fondeo.
+  SRP/SRF: >
+    Es la ventanilla de repos de pie de la Reserva Federal de Nueva York: la Fed presta
+    efectivo contra bonos cuando el mercado de repo se tensa. Se mide el monto aceptado
+    por día y su promedio de 4 semanas.
+  Presión de fondeo: >
+    Es la señal de que conseguir efectivo a un día se está poniendo difícil o caro.
+    En este sistema se mira como SOFR - IORB y EFFR - IORB en puntos base: positivo
+    significa presión por encima del piso.
+  Puntos base (pb): >
+    Es una centésima de punto porcentual (0.01 puntos porcentuales). Se usa para medir
+    diferencias entre tasas sin confundirlas con puntos porcentuales enteros.
+  Percentil de salud: >
+    Es la posición de un indicador dentro de su propia historia, de 0 a 1: valores bajos
+    indican salud mala y valores altos salud buena. Un percentil de 0.15 significa que
+    el indicador está peor que el 85% de su historia.
+  Eslabón: >
+    Es cada tramo del mapa del acueducto: FUENTE, FONDEO, CONDUCTOS, BANCOS y MERCADOS;
+    CHINA es un satélite separado. Cada eslabón agrupa indicadores relacionados.
+  Estado del eslabón: >
+    Es la lectura cualitativa del eslabón según su percentil: SANO (>=0.40),
+    ATENCION (>=0.25), ESTRES (>=0.10) o CRISIS (<0.10).
+  Peor manda: >
+    Regla de agregación por la cual el estado de un eslabón lo define su peor indicador,
+    sin promedios ponderados. Sirve para que una pieza rota no se esconda.
+  Semáforo anti-escondite: >
+    Es la luz del sistema (ROJA, AMARILLA o VERDE). No puede estar VERDE si algún
+    eslabón está en atención o peor; la luz ROJA aparece si el mínimo de percentiles
+    baja de 0.20 o si el estado global es estrés o crisis.
+  Ventana móvil: >
+    Es el periodo reciente que se usa para ubicar un indicador dentro de su historia
+    (en este sistema, hasta 260 semanas o 5 años, con un mínimo de 130 semanas válidas).
+  Doble capa: >
+    Es el uso de dos percentiles: primero el percentil de salud de cada indicador en su
+    propia historia y luego el percentil histórico del peor indicador del eslabón dentro
+    de una ventana móvil.
+  Vulnerabilidad: >
+    Es lo que mide cuánto colchón y margen queda para absorber un golpe. Se muestra
+    aparte del estado, sin convertirse en un puntaje único.
+  CONDUCTOS: >
+    Es el eslabón de tasas de interés y crédito: la dirección de la Fed, la curva de
+    tasas del Tesoro y el spread de crédito corporativo.
+  DFF: >
+    Es la tasa efectiva diaria de fondos federales (Fed Funds). Su cambio en 26 semanas
+    indica si la Fed está subiendo o bajando tasas.
+  Curva 10y-2y: >
+    Es la diferencia entre la tasa del Tesoro a 10 años y la tasa a 2 años (DGS10 - DGS2).
+    Una curva plana o invertida señala estrechez en las condiciones de tasas.
+  Spread de crédito (BAA10Y): >
+    Es la diferencia entre el rendimiento de bonos corporativos BAA y el bono del Tesoro
+    a 10 años. Si sube, el mercado cobra más por prestar a empresas.
+  BANCOS: >
+    Es el eslabón del crédito bancario: cuánto prestan los bancos y si están endureciendo
+    las condiciones para dar crédito.
+  TOTLL: >
+    Son los préstamos totales de los bancos comerciales en EE.UU. (serie H.8), publicados
+    semanalmente. Se usa el cambio en 4 semanas para ver si el crédito crece o se frena.
+  SLOOS: >
+    Es la encuesta de la Fed sobre estándares de préstamo (Senior Loan Officer Opinion
+    Survey). En este sistema se mide el porcentaje neto de bancos que endurecen el crédito.
+  MERCADOS: >
+    Es el eslabón de condiciones financieras y posicionamiento: tensión en los mercados,
+    volatilidad y posición de los fondos en el S&P 500.
+  NFCI: >
+    Es el Índice Nacional de Condiciones Financieras del Banco de la Reserva Federal de
+    Chicago. Valores positivos indican condiciones más tensas; negativos, más holgadas.
+  VIX: >
+    Es el índice de volatilidad implícita del mercado de opciones del S&P 500 (VIX de
+    cierre). Si sube, el mercado cobra más por cubrirse del riesgo.
+  COT: >
+    Es el reporte de posicionamiento de la CFTC (Commitments of Traders) en futuros del
+    S&P 500. Muestra cuántos contratos netos tienen los fondos apalancados y las gestoras.
+    Se publica los viernes a las 15:30 ET con datos del martes.
+  CHINA satélite: >
+    Es un eslabón satélite, separado del índice global de EE.UU.: mira crédito total,
+    reservas internacionales, tipo de cambio del yuan y precios inmobiliarios de China.
+  Point-in-time (PIT): >
+    Disciplina de usar cada dato solo desde la fecha y hora en que se conoció. Este sistema
+    guarda la fecha de observación, la fecha de publicación y la hora de conocimiento.
+  Fuente oficial gratuita: >
+    Solo se usan series publicadas por instituciones oficiales (Reserva Federal, NY Fed,
+    Tesoro, CFTC, BIS, FMI) disponibles sin costo. No se compra data propietaria.
+  Umbral de estado: >
+    Son los cortes numéricos que convierten un percentil en estado: 0.40 para SANO,
+    0.25 para ATENCION y 0.10 para ESTRES; por debajo de 0.10 es CRISIS.
+  Tendencia: >
+    Es la comparación del percentil del eslabón contra el de hace 12 semanas. Si sube
+    0.10 o más se marca "mejorando"; si baja 0.10 o más, "deteriorando"; si no, "estable".
+  Cobertura: >
+    Es el registro visible de qué series entran, desde qué fuente, con qué última fecha
+    de observación y fecha de conocimiento, y qué límites quedan declarados.
