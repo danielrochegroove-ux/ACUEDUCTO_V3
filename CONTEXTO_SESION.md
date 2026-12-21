@@ -3,10 +3,11 @@
 Fecha: 2026-12-21 (lunes)
 Estado: base PIT, panel semanal, diagnóstico, sensibilidad, corrida paralela v2 vs v3,
 informe-clase semanal, auditoría reproducible/cobertura, activador fail-closed, web privada
-y .bat de Windows listos y probados. **107 tests verdes** y **31 controles PASS**. Commits:
+y .bat de Windows listos y probados. **109 tests verdes** y **31 controles PASS**. Commits:
 `48d1e45` base + tag `v3-base-2026-12-21`, `9fb203d` decisión T-08, `0a69273` auditoría,
-`ba77de2` correcciones de revisión, `684a56e` informe-clase + auditoría, `e299ffc` contexto
-y `dd2e093` activador + web + .bat. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+`ba77de2` correcciones de revisión, `684a56e` informe-clase + auditoría, `e299ffc` contexto,
+`dd2e093` activador + web + .bat, `7ab1838` contexto, `b0f3469` crudos/dorados nuevos y
+salidas LF, `be5d0de` RRP `<0.1%`. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
 
 ## Rutas
 
@@ -56,8 +57,13 @@ y `dd2e093` activador + web + .bat. v2 (`D:\ACUEDUCTO`) queda intacto y solo lec
   lista la configuración de Render (faltan cuenta/repo para desplegar). El .bat está en
   `scripts\ACTIVAR_ACUEDUCTO_V3.bat` y copiado en
   `D:\Desktop\Accesos ACUEDUCTO V3\ACTIVAR_ACUEDUCTO_V3.bat` (doble clic actualiza y abre).
+- **Activación real 2026-12-21 16:11 UTC:** bajó crudos nuevos (EFFR, SOFR, VIXCLS, SOFR/SRP
+  NY Fed) sin tocar los viejos; el corte 2026-12-18 ahora usa VIX 17.39 (cierre del 18-dic,
+  conocido 16:30 ET) en vez de 20.38. Dorados actualizados; el cobertura RRP se muestra
+  como `<0.1%` cuando es positivo y muy bajo. Las salidas se escriben siempre con LF
+  (`.gitattributes` + escritores), para que Windows y WSL produzcan los mismos archivos.
 - **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
-  Última corrida: **107 passed** (~36 s).
+  Última corrida: **109 passed** (~37 s).
 
 ## Comandos habituales (WSL)
 
