@@ -10,7 +10,7 @@ Luz **ROJA** · Estado global **ESTRES** (14.8% del mínimo de los cinco eslabon
 
 - **Qué pasó:** Sin cambio de luz ni de estado global; el **eslabón** que más se movió en la semana fue **FUENTE** (percentil de 27.5% a 14.8%).
 - **Qué no cambió:** No cambiaron la luz (ROJA) ni el estado global (ESTRES); 4 de 5 eslabones mantuvieron su estado.
-- **Qué vigilar:** Vigilar el eslabón FUENTE (peor pieza: Llegada a **reservas bancarias** (FUENTE_transmision)) y la **vulnerabilidad** activa: Colchón **ON RRP** cerca de cero/agotado: 0.0% de su máximo histórico; Fed apretando (**DFF** +0.51 pp en 26 semanas) con colchón bajo; Uso del **SRP** creciendo: promedio 4s 5,451.5 M USD vs 9.2 M USD hace 4 semanas; Presión **SOFR**-**IORB** en percentil alto de su historia (percentil 91%).
+- **Qué vigilar:** Vigilar el eslabón FUENTE (peor pieza: Llegada a **reservas bancarias** (FUENTE_transmision)) y la **vulnerabilidad** activa: Colchón **ON RRP** cerca de cero/agotado: <0.1% de su máximo histórico; Fed apretando (**DFF** +0.51 pp en 26 semanas) con colchón bajo; Uso del **SRP** creciendo: promedio 4s 5,451.5 M USD vs 9.2 M USD hace 4 semanas; Presión **SOFR**-**IORB** en percentil alto de su historia (percentil 91%).
 
 Lectura actual, no consejo: este informe no recomienda comprar ni vender.
 
@@ -186,14 +186,14 @@ La lectura empeoraría a CRISIS si el peor eslabón baja de 10.0% (0.10) (hoy el
 
 ### Vulnerabilidad (aparte del estado, sin puntaje único)
 
-- Colchón ON RRP cerca de cero/agotado: 0.0% de su máximo histórico.
+- Colchón ON RRP cerca de cero/agotado: <0.1% de su máximo histórico.
 - Fed apretando (DFF +0.51 pp en 26 semanas) con colchón bajo.
 - Uso del SRP creciendo: promedio 4s 5,451.5 M USD vs 9.2 M USD hace 4 semanas.
 - Presión SOFR-IORB en percentil alto de su historia (percentil 91%).
 
 | Bandera de vulnerabilidad | Valor |
 |---|---|
-| Colchón ON RRP (% del máximo histórico) | 0.0% |
+| Colchón ON RRP (% del máximo histórico) | <0.1% |
 | Colchón ON RRP agotado (<5%) | sí |
 | Drenaje TGA con reservas cayendo (4s) | no |
 | Fed apretando con colchón bajo | sí |

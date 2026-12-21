@@ -289,6 +289,15 @@ def calcular_diagnostico(
     return diag
 
 
+def formato_pct_max_historico(valor: float) -> str:
+    if pd.isna(valor):
+        return "sin dato"
+    numero = float(valor)
+    if 0 < numero < 0.001:
+        return "<0.1%"
+    return f"{numero:.1%}"
+
+
 def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> dict[str, Any]:
     """Bloque de vulnerabilidad separado del estado (sin puntaje unico).
 
@@ -341,14 +350,15 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
     )
     uso_srp_o_presion_alta = bool(srp_creciente or presion_alta)
 
+    rrp_pct_txt = formato_pct_max_historico(rrp_pct_max)
     activas = []
     if agotado:
         activas.append(
-            f"Colchón ON RRP cerca de cero/agotado: {rrp_pct_max:.1%} de su máximo histórico."
+            f"Colchón ON RRP cerca de cero/agotado: {rrp_pct_txt} de su máximo histórico."
         )
     elif bajo:
         activas.append(
-            f"Colchón ON RRP bajo: {rrp_pct_max:.1%} de su máximo histórico."
+            f"Colchón ON RRP bajo: {rrp_pct_txt} de su máximo histórico."
         )
     if drenaje_tga_reservas:
         activas.append(

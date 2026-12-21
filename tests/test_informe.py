@@ -169,7 +169,7 @@ def test_informe_valores_golden_y_foto(informe_resultado):
         "Eslabón más débil: **FUENTE**",
         "Llegada a reservas bancarias (FUENTE_transmision)",
         "468 M USD",
-        "0.0%",
+        "<0.1%",
         "5,451 M USD",
         "VIENTO_FAVOR",
         "77.2%",

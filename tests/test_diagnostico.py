@@ -150,6 +150,14 @@ def test_reglas_validan_china_vulnerabilidad_y_ventanas(reglas):
         diagnostico.validar_reglas(malas_ventana)
 
 
+def test_formato_pct_max_historico_distingue_muy_bajo():
+    assert diagnostico.formato_pct_max_historico(float("nan")) == "sin dato"
+    assert diagnostico.formato_pct_max_historico(0.0) == "0.0%"
+    assert diagnostico.formato_pct_max_historico(0.000183) == "<0.1%"
+    assert diagnostico.formato_pct_max_historico(0.001) == "0.1%"
+    assert diagnostico.formato_pct_max_historico(0.25) == "25.0%"
+
+
 def test_vulnerabilidad_falla_si_falta_dato_al_corte(reglas):
     panel = _panel_sintetico_vulnerabilidad(False).copy()
     panel.iloc[-1, panel.columns.get_loc("RRP")] = np.nan

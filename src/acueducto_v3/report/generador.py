@@ -413,7 +413,7 @@ def construir_slots(
     slots["vulnerabilidad_resumen"] = (
         "; ".join(item.rstrip(".") for item in activas) if activas else "ninguna bandera activa"
     )
-    slots["rrp_pct_max"] = _fmt_pct(vuln["rrp_pct_max_historico"])
+    slots["rrp_pct_max"] = diagnostico.formato_pct_max_historico(vuln["rrp_pct_max_historico"])
     slots["rrp_agotado"] = _fmt_si_no(vuln["colchon_rrp_agotado"])
     slots["drenaje_tga"] = _fmt_si_no(vuln["drenaje_tga_reservas"])
     slots["fed_apretando"] = _fmt_si_no(vuln["fed_apretando_con_colchon_bajo"])
