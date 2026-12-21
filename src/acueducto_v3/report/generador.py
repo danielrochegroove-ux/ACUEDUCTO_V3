@@ -1032,10 +1032,16 @@ def recolectar_entrada() -> dict[str, Any]:
     }
 
 
+def _escribir_atomico(ruta: Path, contenido: str) -> None:
+    temporal = ruta.with_suffix(ruta.suffix + ".tmp")
+    temporal.write_text(contenido, encoding="utf-8")
+    temporal.replace(ruta)
+
+
 def escribir_informe(resultado: dict[str, Any]) -> tuple[Path, Path]:
     OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
-    INFORME_MD.write_text(resultado["markdown"], encoding="utf-8")
-    INFORME_HTML.write_text(resultado["html"], encoding="utf-8")
+    _escribir_atomico(INFORME_MD, resultado["markdown"])
+    _escribir_atomico(INFORME_HTML, resultado["html"])
     return INFORME_MD, INFORME_HTML
 
 

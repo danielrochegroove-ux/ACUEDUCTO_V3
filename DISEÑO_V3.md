@@ -1,7 +1,7 @@
 # ACUEDUCTO v3 — Documento de diseño
 
 **Fecha:** 2026-12-20
-**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela, informe-clase y auditoría; 2026-12-21). Pendiente: web/.bat de activación.
+**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela, informe-clase, auditoría, web privada y .bat de activación; 2026-12-21). Pendiente: desplegar la web en Render si se quiere acceso desde el celular.
 **Carpeta:** `D:\ACUEDUCTO_V3` (ACUEDUCTO v2 en `D:\ACUEDUCTO` queda intacto como línea base).
 
 ---

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: acueducto-v3
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python webapp.py
+    envVars:
+      - key: ACUEDUCTO_TOKEN
+        sync: false
+      - key: FRED_API_KEY
+        sync: false
