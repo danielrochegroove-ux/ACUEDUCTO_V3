@@ -3,11 +3,15 @@
 Fecha: 2026-12-21 (lunes)
 Estado: base PIT, panel semanal, diagnóstico, sensibilidad, corrida paralela v2 vs v3,
 informe-clase semanal, auditoría reproducible/cobertura, activador fail-closed, web privada
-y .bat de Windows listos y probados. **109 tests verdes** y **31 controles PASS**. Commits:
+y .bat de Windows listos y probados. **104 tests passed, 5 skipped** y **31 controles PASS**. Commits:
 `48d1e45` base + tag `v3-base-2026-12-21`, `9fb203d` decisión T-08, `0a69273` auditoría,
 `ba77de2` correcciones de revisión, `684a56e` informe-clase + auditoría, `e299ffc` contexto,
 `dd2e093` activador + web + .bat, `7ab1838` contexto, `b0f3469` crudos/dorados nuevos y
-salidas LF, `be5d0de` RRP `<0.1%`. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+salidas LF, `be5d0de` RRP `<0.1%`, `bc7f18d` contexto. v2 (`D:\ACUEDUCTO`) quedó **archivado en GitHub**
+(solo lectura) y su carpeta local se eliminó; backup completo en
+`D:\ACUEDUCTO_V2_BACKUP_2026-12-21.zip`. v3 está subido a GitHub (privado luego público):
+`https://github.com/danielrochegroove-ux/ACUEDUCTO_V3`. Web v3 desplegada en Render y
+funcionando (el servicio viejo v2 de Render se eliminó); URL nueva: pendiente de anotar.
 
 ## Rutas
 
@@ -63,7 +67,7 @@ salidas LF, `be5d0de` RRP `<0.1%`. v2 (`D:\ACUEDUCTO`) queda intacto y solo lect
   como `<0.1%` cuando es positivo y muy bajo. Las salidas se escriben siempre con LF
   (`.gitattributes` + escritores), para que Windows y WSL produzcan los mismos archivos.
 - **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
-  Última corrida: **109 passed** (~37 s).
+  Última corrida: **104 passed, 5 skipped** (~37 s); las 5 saltadas son la comparación histórica v2 vs v3 (v2 ya no está local).
 
 ## Comandos habituales (WSL)
 
@@ -137,9 +141,9 @@ python3 -m pytest tests/ -q
   por D-04), glosario y mini-ejercicio con respuestas ocultas; textos curados (sin IA); tests de
   ausencia de recomendaciones compra/venta y fail-closed.
 - **Activador, web y .bat:** hechos (2026-12-21, commit `dd2e093`): cadena fail-closed,
-  web privada stdlib con token y .bat de escritorio. Falta desplegar la web en Render si se
-  quiere acceso desde el celular: crear servicio con `render.yaml` y variables
-  `ACUEDUCTO_TOKEN` y `FRED_API_KEY` (el repo v3 todavía no tiene remoto GitHub configurado).
+  web privada stdlib con token y .bat de escritorio. Web v3 desplegada en Render y probada
+  (generó el informe completo); el servicio v2 ya se eliminó de Render. El repo v3 está en
+  GitHub y v2 quedó archivado.
 - La sección de historia con precios de destinos sigue pendiente de validar fuente de cierre (D-04).
 - Candidatos en backlog: volatilidad realizada DGS10/DGS2, DTWEXBGS, HY OAS (índice ICE en FRED),
   refinanciamiento Tesoro, TGA diario DTS (sin PIT histórico).
@@ -148,7 +152,7 @@ python3 -m pytest tests/ -q
 
 ## Próximo paso recomendado
 
-Probar el .bat de escritorio en Windows (doble clic actualiza y abre `outputs\informe.html`),
-y si se quiere acceso desde el celular desplegar `webapp.py` en Render con `render.yaml` y
-variables `ACUEDUCTO_TOKEN` + `FRED_API_KEY`. Después, validar fuente de cierre para destinos
-(D-04) o evaluar candidatos del backlog.
+Anotar la URL nueva de Render (sin token) en el contexto/escritorio y usarla los viernes.
+Después, validar fuente de cierre para destinos (D-04) o evaluar candidatos del backlog.
+El backup v2 (`D:\ACUEDUCTO_V2_BACKUP_2026-12-21.zip`) se puede borrar cuando se confirme
+que no hace falta; el repo v2 de GitHub queda archivado como solo lectura.
