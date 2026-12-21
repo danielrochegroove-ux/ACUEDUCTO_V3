@@ -57,7 +57,9 @@ def test_paginas_no_filtran_token_ni_datos(monkeypatch):
     espera = webapp.pagina_espera("tok\"</script><img src=x>")
     assert "tok\\\"</script>" not in espera
     assert "Enlace privado" not in espera
-    assert "/estado?token=" in espera and "/informe?token=" in espera
+    assert "/estado?token=" in espera and "/ver?token=" in espera
+    assert "location.replace" not in espera
+    assert "document.write" in espera
     assert "La actualizacion fallo" in espera
     assert "Falta configurar ACUEDUCTO_TOKEN" in webapp.pagina_sin_configurar()
 
@@ -128,8 +130,10 @@ def test_servidor_http_privado_y_flujo_completo(tmp_path, monkeypatch):
     informe = tmp_path / "informe.html"
     informe.write_text("<!DOCTYPE html><html><body>INFORME OK</body></html>", encoding="utf-8")
     monkeypatch.setattr(webapp, "INFORME", informe)
+    corridas = []
 
     def runner_falso():
+        corridas.append(1)
         time.sleep(0.02)
         with webapp._LOCK:
             webapp._ESTADO["corriendo"] = False
@@ -147,32 +151,46 @@ def test_servidor_http_privado_y_flujo_completo(tmp_path, monkeypatch):
         codigo, cuerpo, _ = _http_get(base + "/")
         assert codigo == 200 and "Enlace privado" in cuerpo
         assert "INFORME OK" not in cuerpo
+        assert len(corridas) == 0
 
         codigo, cuerpo, _ = _http_get(base + "/informe?token=malo")
+        assert codigo == 403 and "INFORME OK" not in cuerpo
+        codigo, cuerpo, _ = _http_get(base + "/ver?token=malo")
         assert codigo == 403 and "INFORME OK" not in cuerpo
         codigo, cuerpo, _ = _http_get(base + "/estado?token=malo")
         assert codigo == 403 and "token invalido" in cuerpo
 
-        codigo, cuerpo, cabeceras = _http_get(base + "/informe?token=clave-segura")
+        codigo, cuerpo, cabeceras = _http_get(base + "/ver?token=clave-segura")
         assert codigo == 200 and "INFORME OK" in cuerpo
         assert cabeceras.get("Cache-Control") == "no-store, no-cache, must-revalidate"
         assert cabeceras.get("X-Frame-Options") == "DENY"
+        assert len(corridas) == 0
+
+        codigo, cuerpo, _ = _http_get(base + "/informe?token=clave-segura")
+        assert codigo == 200 and "actualizando" in cuerpo.lower()
+        estado = _esperar_estado(lambda e: e["exito"] is True and not e["corriendo"])
+        assert estado["log"] == "activacion ok"
+        assert len(corridas) == 1
+
+        codigo, cuerpo, _ = _http_get(base + "/informe?token=clave-segura")
+        assert codigo == 200 and "actualizando" in cuerpo.lower()
+        estado = _esperar_estado(lambda e: e["exito"] is True and not e["corriendo"] and len(corridas) == 2)
+        assert estado["log"] == "activacion ok"
+        assert len(corridas) == 2
 
         codigo, cuerpo, _ = _http_get(base + "/?token=clave-segura")
         assert codigo == 200 and "actualizando" in cuerpo.lower()
-        estado = _esperar_estado(lambda e: e["exito"] is True)
-        assert estado["log"] == "activacion ok"
-        codigo, cuerpo, _ = _http_get(base + "/estado?token=clave-segura")
-        assert codigo == 200 and json.loads(cuerpo)["exito"] is True
+        _esperar_estado(lambda e: e["exito"] is True and not e["corriendo"] and len(corridas) == 3)
+
         codigo, cuerpo, _ = _http_get(base + "/actualizar?token=clave-segura")
         assert codigo == 200 and "actualizando" in cuerpo.lower()
-        _esperar_estado(lambda e: e["exito"] is True and not e["corriendo"])
+        _esperar_estado(lambda e: e["exito"] is True and not e["corriendo"] and len(corridas) == 4)
 
         codigo, cuerpo, _ = _http_get(base + "/otra?token=clave-segura")
         assert codigo == 404
 
         monkeypatch.setattr(webapp, "INFORME", tmp_path / "no_existe.html")
-        codigo, cuerpo, _ = _http_get(base + "/informe?token=clave-segura")
+        codigo, cuerpo, _ = _http_get(base + "/ver?token=clave-segura")
         assert codigo == 404 and "Todavia no hay informe" in cuerpo
 
         monkeypatch.delenv("ACUEDUCTO_TOKEN")

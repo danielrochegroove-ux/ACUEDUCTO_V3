@@ -1,9 +1,12 @@
 """Web privada de ACUEDUCTO v3 (solo biblioteca estándar).
 
-Abrir el link privado con token regenera la cadena completa en segundo plano
-(activar.py: ingesta -> panel -> diagnóstico -> informe -> auditoría) y lleva al
-informe nuevo cuando termina. Sin token no se muestra nada y no se expone el
-informe. Si la actualización falla, la página lo dice y no redirige al informe.
+Abrir el link privado con token (en /, /informe o /actualizar) regenera la cadena
+completa en segundo plano (activar.py: ingesta -> panel -> diagnóstico -> informe
+-> auditoría) y muestra el informe nuevo cuando termina, sin cambiar la dirección
+del navegador. Así el acceso directo del celular vuelve a generar cada vez que se
+abre. /ver sirve el último informe generado sin disparar actualización. Sin token
+no se muestra nada y no se expone el informe. Si la actualización falla, la página
+lo dice y no redirige al informe viejo.
 
 Variables de entorno:
 - ACUEDUCTO_TOKEN: obligatoria; es el token privado del link.
@@ -111,7 +114,14 @@ def pagina_espera(token: str) -> str:
         "    if (e.log) { log.textContent = e.log.slice(-3000); }"
         "    if (!e.corriendo) {"
         "      if (e.exito === true) {"
-        "        location.replace('/informe?token=' + encodeURIComponent(token)); return;"
+        "        const r = await fetch('/ver?token=' + encodeURIComponent(token), {cache: 'no-store'});"
+        "        if (r.ok) {"
+        "          const html = await r.text();"
+        "          document.open(); document.write(html); document.close(); return;"
+        "        }"
+        "        msg.textContent = 'No se pudo cargar el informe generado.';"
+        "        msg.className = 'estado error';"
+        "        return;"
         "      }"
         "      if (e.exito === false) {"
         "        msg.textContent = 'La actualizacion fallo. No se abre un informe viejo. Revisa el registro.';"
@@ -221,25 +231,25 @@ class Manejador(BaseHTTPRequestHandler):
             return
 
         if not token_valido(token):
-            if ruta == "/informe":
+            if ruta in ("/informe", "/ver"):
                 self._html(403, _pagina("ACUEDUCTO v3", "<h1>Enlace privado</h1><p class='muted'>Token invalido.</p>"))
             else:
                 self._json(403, {"error": "token invalido"})
             return
 
-        if ruta in ("/", "/actualizar"):
+        if ruta in ("/", "/actualizar", "/informe"):
             lanzar_activacion()
             self._html(200, pagina_espera(str(token)))
             return
 
-        if ruta == "/informe":
+        if ruta == "/ver":
             if not INFORME.exists():
                 self._html(
                     404,
                     _pagina(
                         "ACUEDUCTO v3",
                         "<h1>ACUEDUCTO v3</h1><p class='muted'>Todavia no hay informe. "
-                        "Abrí el link principal con token para generarlo.</p>",
+                        "Abrí el link con token para generarlo.</p>",
                     ),
                 )
                 return

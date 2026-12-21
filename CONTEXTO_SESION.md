@@ -10,8 +10,9 @@ y .bat de Windows listos y probados. **104 tests passed, 5 skipped** y **31 cont
 salidas LF, `be5d0de` RRP `<0.1%`, `bc7f18d` contexto. v2 (`D:\ACUEDUCTO`) quedó **archivado en GitHub**
 (solo lectura) y su carpeta local se eliminó; backup completo en
 `D:\ACUEDUCTO_V2_BACKUP_2026-12-21.zip`. v3 está subido a GitHub (privado luego público):
-`https://github.com/danielrochegroove-ux/ACUEDUCTO_V3`. Web v3 desplegada en Render y
-funcionando (el servicio viejo v2 de Render se eliminó): https://acueducto-v3.onrender.com
+`https://github.com/danielrochegroove-ux/ACUEDUCTO_V3`. Web v3 desplegada en Render (el servicio viejo v2 se eliminó):
+https://acueducto-v3.onrender.com. Cambio reciente en `webapp.py` (2026-12-21): toda
+apertura de `/`, `/informe` o `/actualizar` regenera; requiere **Manual Deploy** en Render
 (se abre con `/?token=...`; el token no se guarda en archivos versionados; el acceso directo
 del Escritorio `ACUEDUCTO V3 - Web.url` lo lleva embebido).
 
@@ -58,8 +59,10 @@ del Escritorio `ACUEDUCTO V3 - Web.url` lo lleva embebido).
 - **Activador, web y .bat:** `src/acueducto_v3/activar.py` corre la cadena completa
   fail-closed (ingesta -> panel -> diagnóstico -> informe -> auditoría; `--sin-descarga`
   reconstruye sin red). `webapp.py` (solo biblioteca estándar) es la web privada por token
-  (`ACUEDUCTO_TOKEN`): `/` y `/actualizar` regeneran, `/informe` sirve el HTML sin caché,
-  `/estado` da JSON; si falla la activación no redirige a informe viejo. `render.yaml` deja
+  (`ACUEDUCTO_TOKEN`): `/`, `/informe` y `/actualizar` regeneran en cada apertura (el
+  acceso directo del celular vuelve a generar cada vez que se toca), `/ver` sirve el HTML
+  sin disparar actualización, `/estado` da JSON; al terminar muestra el informe sin
+  cambiar la dirección del navegador y si falla no muestra el informe viejo. `render.yaml` deja
   lista la configuración de Render (faltan cuenta/repo para desplegar). El .bat está en
   `scripts\ACTIVAR_ACUEDUCTO_V3.bat` y copiado en
   `D:\Desktop\Accesos ACUEDUCTO V3\ACTIVAR_ACUEDUCTO_V3.bat` (doble clic actualiza y abre).
