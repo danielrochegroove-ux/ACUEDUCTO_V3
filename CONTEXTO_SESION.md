@@ -11,7 +11,9 @@ salidas LF, `be5d0de` RRP `<0.1%`, `bc7f18d` contexto. v2 (`D:\ACUEDUCTO`) qued�
 (solo lectura) y su carpeta local se eliminó; backup completo en
 `D:\ACUEDUCTO_V2_BACKUP_2026-12-21.zip`. v3 está subido a GitHub (privado luego público):
 `https://github.com/danielrochegroove-ux/ACUEDUCTO_V3`. Web v3 desplegada en Render y
-funcionando (el servicio viejo v2 de Render se eliminó); URL nueva: pendiente de anotar.
+funcionando (el servicio viejo v2 de Render se eliminó): https://acueducto-v3.onrender.com
+(se abre con `/?token=...`; el token no se guarda en archivos versionados; el acceso directo
+del Escritorio `ACUEDUCTO V3 - Web.url` lo lleva embebido).
 
 ## Rutas
 
@@ -152,7 +154,8 @@ python3 -m pytest tests/ -q
 
 ## Próximo paso recomendado
 
-Anotar la URL nueva de Render (sin token) en el contexto/escritorio y usarla los viernes.
-Después, validar fuente de cierre para destinos (D-04) o evaluar candidatos del backlog.
+Usar la web v3 los viernes: `https://acueducto-v3.onrender.com/?token=...` (acceso directo
+en `D:\Desktop\Accesos ACUEDUCTO V3`) o el .bat de escritorio. Después, validar fuente de
+cierre para destinos (D-04) o evaluar candidatos del backlog.
 El backup v2 (`D:\ACUEDUCTO_V2_BACKUP_2026-12-21.zip`) se puede borrar cuando se confirme
 que no hace falta; el repo v2 de GitHub queda archivado como solo lectura.
