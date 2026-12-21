@@ -1,10 +1,11 @@
 # ACUEDUCTO v3 — contexto de sesión
 
 Fecha: 2026-12-21 (lunes)
-Estado: base PIT, panel semanal, diagnóstico, sensibilidad y corrida paralela v2 vs v3
-listos y probados, más auditoría reproducible/cobertura. **81 tests verdes**. Commits:
-`48d1e45` base + tag `v3-base-2026-12-21`, `9fb203d` decisión T-08 y el commit de auditoría.
-v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
+Estado: base PIT, panel semanal, diagnóstico, sensibilidad, corrida paralela v2 vs v3,
+informe-clase semanal y auditoría reproducible/cobertura listos y probados.
+**95 tests verdes** y **31 controles PASS**. Commits: `48d1e45` base + tag `v3-base-2026-12-21`,
+`9fb203d` decisión T-08, `0a69273` auditoría, `ba77de2` correcciones de revisión y
+`684a56e` informe-clase + auditoría. v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
 
 ## Rutas
 
@@ -35,12 +36,19 @@ v2 (`D:\ACUEDUCTO`) queda intacto y solo lectura.
 - **Corrida paralela v2 vs v3:** `src/acueducto_v3/comparar_v2.py`; lee v2 en solo lectura;
   genera `DIFERENCIAS_V2_V3.md` y CSV en `outputs/` (versionados).
 - **Auditoría reproducible y cobertura:** `src/acueducto_v3/auditoria.py`;
-  `python -m acueducto_v3.auditoria` (sin red, fail-closed) da **30 controles PASS**, reconstruye
-  panel y diagnóstico, verifica hashes/contratos/doble SOFR/canario, compara exacto contra
-  `data/processed` (si existe) y genera `outputs/auditoria.md` + `outputs/cobertura.csv`
-  (24 filas de cobertura).
+  `python -m acueducto_v3.auditoria` (sin red, fail-closed) da **31 controles PASS**, reconstruye
+  panel, diagnóstico e informe, verifica hashes/contratos/doble SOFR/canario, compara exacto
+  contra `data/processed` (si existe) y contra `outputs/informe.md/.html`, y genera
+  `outputs/auditoria.md` + `outputs/cobertura.csv` (24 filas de cobertura).
+- **Informe-clase semanal:** `src/acueducto_v3/report/generador.py` + `src/acueducto_v3/informe.py`;
+  textos curados en `config/syllabus.yml` (12 lecciones, repaso espaciado, ejercicios) y
+  `config/glosario.yml` (44 términos). Salidas `outputs/informe.md` y `.html` (8 secciones,
+  resumen 60s, clase desplegable, foto por eslabón con valor/conocido/percentil/estado,
+  vulnerabilidad aparte, historia retrospectiva sin precios de destinos por D-04, decisión
+  personal, respuestas ocultas, glosario y cobertura). Determinista por corte (sin hora de
+  ejecución).
 - **Tests:** `tests/`; comando `python3 -m pytest tests/ -q` desde la raíz (conftest agrega `src`).
-  Última corrida: **81 passed** (~30 s).
+  Última corrida: **95 passed** (~38 s).
 
 ## Comandos habituales (WSL)
 
@@ -53,7 +61,8 @@ PYTHONPATH=src python3 -m acueducto_v3.panel            # panel -> data/processe
 PYTHONPATH=src python3 -m acueducto_v3.diagnostico      # diagnostico -> data/processed
 PYTHONPATH=src python3 -m acueducto_v3.sensibilidad     # outputs/sensibilidad.*
 PYTHONPATH=src python3 -m acueducto_v3.comparar_v2      # DIFERENCIAS_V2_V3.md
-PYTHONPATH=src python3 -m acueducto_v3.auditoria        # 30 controles + cobertura
+PYTHONPATH=src python3 -m acueducto_v3.informe          # outputs/informe.md y .html
+PYTHONPATH=src python3 -m acueducto_v3.auditoria        # 31 controles + cobertura + informe
 python3 -m pytest tests/ -q
 ```
 
@@ -101,12 +110,16 @@ python3 -m pytest tests/ -q
   percentiles de eslabón), sin el ranking móvil extra de v2. Contrafactual documentado en
   `DIFERENCIAS_V2_V3.md`: regla v3 sobre datos v2 daría AMARILLA (no VERDE); regla v2 sobre
   datos v3 no tendría lectura al 18-dic.
-- **Auditoría reproducible y cobertura:** hecha (2026-12-21): 30 controles PASS y cobertura de
-  24 filas en `outputs/auditoria.md` y `outputs/cobertura.csv`.
-- **Informe-clase:** 8 secciones, resumen 60s, repaso, concepto nuevo 12 semanas, glosario y
-  mini-ejercicio; textos curados (sin IA); tests de ausencia de recomendaciones compra/venta.
-  La sección de historia con precios de destinos queda pendiente de validar fuente de cierre (D-04).
-- Web/.bat de activación (después del informe).
+- **Auditoría reproducible y cobertura:** hecha (2026-12-21): 31 controles PASS (incluye
+  reconstrucción y comparación exacta del informe) y cobertura de 24 filas en
+  `outputs/auditoria.md` y `outputs/cobertura.csv`.
+- **Informe-clase:** hecho (2026-12-21, commit `684a56e`): 8 secciones, resumen 60s, repaso
+  espaciado, concepto nuevo 12 semanas, foto por eslabón con valor/conocido/percentil/estado,
+  vulnerabilidad aparte, historia retrospectiva con n/mediana/%/épocas (sin precios de destinos
+  por D-04), glosario y mini-ejercicio con respuestas ocultas; textos curados (sin IA); tests de
+  ausencia de recomendaciones compra/venta y fail-closed.
+- La sección de historia con precios de destinos sigue pendiente de validar fuente de cierre (D-04).
+- Web/.bat de activación (pendiente).
 - Candidatos en backlog: volatilidad realizada DGS10/DGS2, DTWEXBGS, HY OAS (índice ICE en FRED),
   refinanciamiento Tesoro, TGA diario DTS (sin PIT histórico).
 - No se tocó `AGENTS.md` global; al retomar se puede invocar:
@@ -114,4 +127,5 @@ python3 -m pytest tests/ -q
 
 ## Próximo paso recomendado
 
-Informe-clase limpio (8 secciones, resumen 60s, repaso, concepto nuevo, glosario y mini-ejercicio).
+Web/.bat de activación sobre el informe-clase ya generado (`outputs/informe.html`), o validar
+fuente de cierre para destinos (D-04) si se quiere completar la sección de historia con precios.
