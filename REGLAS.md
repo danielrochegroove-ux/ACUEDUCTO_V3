@@ -44,7 +44,7 @@ Los resultados numéricos de sensibilidad se generan con
 | Ventana del eslabón | 260 semanas, mínimo 130 | mínimo 104; ventana 156 | Sensibilidad | Mínimo 104: igual. Ventana 156: CRISIS y débil CONDUCTOS. |
 | Cortes de estado | SANO ≥0.40; ATENCIÓN ≥0.25; ESTRÉS ≥0.10 | permisivos 0.35/0.22/0.08; exigentes 0.45/0.28/0.12 | Sensibilidad | Permisivos: igual. Exigentes: FONDEO pasa de SANO a ATENCIÓN. |
 | Semáforo | ROJA <0.20 o estrés/crisis; AMARILLA <0.55 o atención/alerta | 0.15/0.45 y 0.25/0.65 | Sensibilidad | La luz ROJA se mantiene en las dos. |
-| Global y mínimo calibrado | v3: mínimo directo de percentiles de eslabón | v2: ranking móvil extra (260/130) sobre el mínimo | Corrida paralela/contrafactual en `DIFERENCIAS_V2_V3.md` | La regla v3 sobre datos v2 daría AMARILLA (no VERDE); la regla v2 sobre datos v3 no tendría lectura al 18-dic. Pendiente confirmar (T-08). |
+| Global y mínimo calibrado | v3: mínimo directo de percentiles de eslabón | v2: ranking móvil extra (260/130) sobre el mínimo | Corrida paralela/contrafactual en `DIFERENCIAS_V2_V3.md` | La regla v3 sobre datos v2 daría AMARILLA (no VERDE); la regla v2 sobre datos v3 no tendría lectura al 18-dic. **Decidido 2026-12-21: se mantiene v3** (mínimo directo; T-08 resuelto). |
 | Agregación del eslabón | peor | dos peores (promedio) | Sensibilidad | Cambia eslabón débil a CONDUCTOS; luz sigue ROJA. |
 | Modo de estado del eslabón | percentil histórico | salud directa | Sensibilidad | CRISIS 3.9%; FONDEO CRISIS; luz sigue ROJA. |
 | Tendencia | 12 semanas, ±0.10 | otros valores | Prueba de sensibilidad | Convención heredada; no altera estado actual. |
@@ -74,8 +74,8 @@ Los resultados numéricos de sensibilidad se generan con
   ver `DIFERENCIAS_V2_V3.md` y `outputs/diferencias_v2_v3_*.csv`. Todas las
   diferencias quedaron atribuidas a corte/lag, vintage/revisión, calibración
   2021, FONDEO nuevo o regla global/semáforo.
-- Pendiente de decisión: confirmar la regla global/semáforo de v3 (mínimo directo
-  de percentiles de eslabón) frente al ranking móvil extra de v2 (T-08).
+- Decidido (2026-12-21): se mantiene la regla global/semáforo de v3 (mínimo directo
+  de percentiles de eslabón), sin el ranking móvil extra de v2 (T-08 resuelto).
 - Validación de la regla de vulnerabilidad en episodios históricos (2019, 2020,
   2023, nov-dic 2026).
 - Prueba de sensibilidad formal en cada cambio de convención futura.

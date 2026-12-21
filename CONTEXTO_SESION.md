@@ -59,8 +59,8 @@ python3 -m pytest tests/ -q
 - Cortes: SANO >=0.40; ATENCION >=0.25; ESTRES >=0.10; CRISIS <0.10.
 - Semáforo anti-escondite: ROJA si mínimo <0.20 o global ESTRES/CRISIS; AMARILLA si mínimo
   <0.55, global ATENCION o algún eslabón en ATENCION o peor; VERDE resto.
-- Global v3 = mínimo directo de percentiles de eslabón (no hay ranking móvil extra como v2;
-  pendiente confirmar T-08).
+- Global v3 = mínimo directo de percentiles de eslabón (sin ranking móvil extra como v2).
+  **Decidido 2026-12-21 (T-08 resuelto): se mantiene la regla v3.**
 - Tendencia: 12 semanas, ±0.10. China: CONTRA <0.25, NEUTRO <0.50.
 - Vulnerabilidad: RRP agotado <5% de su máximo histórico y bajo <20%; presión SOFR-IORB
   percentil >=0.80 (mínimo 52 semanas); TGA sube 4s + reservas bajan 4s; DFF +26s con colchón bajo;
@@ -90,9 +90,10 @@ python3 -m pytest tests/ -q
 
 ## Pendientes (visible en `DEUDA.md`)
 
-- **T-08 (decisión del usuario):** confirmar regla global/semáforo de v3 (mínimo directo de
-  percentiles de eslabón) frente al ranking móvil extra de v2. Contrafactual: regla v3 sobre
-  datos v2 daría AMARILLA (no VERDE); regla v2 sobre datos v3 no tendría lectura al 18-dic.
+- **T-08 (resuelto 2026-12-21):** se mantiene la regla global/semáforo de v3 (mínimo directo de
+  percentiles de eslabón), sin el ranking móvil extra de v2. Contrafactual documentado en
+  `DIFERENCIAS_V2_V3.md`: regla v3 sobre datos v2 daría AMARILLA (no VERDE); regla v2 sobre
+  datos v3 no tendría lectura al 18-dic.
 - **Auditoría reproducible y cobertura:** comando fail-closed crudos->panel->diagnóstico + tabla
   de cobertura (fuente, última observación, known_at, unidades, límites MOVE/haircuts/DTS).
 - **Informe-clase:** 8 secciones, resumen 60s, repaso, concepto nuevo 12 semanas, glosario y
