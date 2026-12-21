@@ -6,7 +6,6 @@ antes. Crudo inmutable con metadata y hash. Sin rellenos de semanas.
 """
 from __future__ import annotations
 
-import sys
 from typing import Any
 from zoneinfo import ZoneInfo
 

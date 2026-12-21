@@ -49,33 +49,34 @@ def test_reglas_rechazan_agregacion_y_modo_invalidos(reglas):
 def test_base_de_sensibilidad_coincide_con_diagnostico(resultado_sensibilidad, diag):
     base = resultado_sensibilidad["tabla"].set_index("variante").loc["base"]
     ultimo = diag.iloc[-1]
-    assert base["luz_18dic"] == ultimo["luz"]
-    assert base["estado_18dic"] == ultimo["estado_global"]
-    assert base["debil_18dic"] == ultimo["eslabon_debil"]
-    assert base["pct_global_18dic"] == pytest.approx(float(ultimo["pct_global"]))
-    assert bool(base["sin_lectura_18dic"]) is False
-    assert bool(base["cambia_lectura_18dic"]) is False
+    assert base["luz_ultimo"] == ultimo["luz"]
+    assert base["estado_ultimo"] == ultimo["estado_global"]
+    assert base["debil_ultimo"] == ultimo["eslabon_debil"]
+    assert base["pct_global_ultimo"] == pytest.approx(float(ultimo["pct_global"]))
+    assert bool(base["sin_lectura_ultimo"]) is False
+    assert bool(base["cambia_lectura_ultimo"]) is False
     assert base["coincide_luz_pct"] == pytest.approx(1.0)
 
 
 def test_conclusiones_golden_de_sensibilidad(resultado_sensibilidad):
     tabla = resultado_sensibilidad["tabla"].set_index("variante")
-    con_lectura = tabla[~tabla["sin_lectura_18dic"]]
-    assert set(con_lectura["luz_18dic"]) == {"ROJA"}
-    assert bool(tabla.loc["indicador_130", "sin_lectura_18dic"]) is True
+    con_lectura = tabla[~tabla["sin_lectura_ultimo"]]
+    assert set(con_lectura["luz_ultimo"]) == {"ROJA"}
+    assert bool(tabla.loc["indicador_130", "sin_lectura_ultimo"]) is True
+    assert bool(tabla.loc["indicador_130", "cambia_lectura_ultimo"]) is False
 
-    assert tabla.loc["indicador_104", "estado_18dic"] == "CRISIS"
-    assert tabla.loc["indicador_104", "debil_18dic"] == "CONDUCTOS"
-    assert tabla.loc["ventana_estado_156", "estado_18dic"] == "CRISIS"
-    assert tabla.loc["ventana_estado_156", "debil_18dic"] == "CONDUCTOS"
-    assert tabla.loc["agregacion_dos_peores", "debil_18dic"] == "CONDUCTOS"
-    assert tabla.loc["agregacion_dos_peores", "pct_global_18dic"] == pytest.approx(0.183, abs=1e-3)
-    assert tabla.loc["salud_directa", "estado_18dic"] == "CRISIS"
-    assert tabla.loc["salud_directa", "pct_global_18dic"] == pytest.approx(0.039, abs=1e-3)
-    assert "FONDEO" in tabla.loc["cortes_exigentes", "links_cambiados_18dic"]
-    assert bool(tabla.loc["estado_min_104", "cambia_lectura_18dic"]) is False
-    assert bool(tabla.loc["semaforo_permisivo", "cambia_lectura_18dic"]) is False
-    assert bool(tabla.loc["semaforo_exigente", "cambia_lectura_18dic"]) is False
+    assert tabla.loc["indicador_104", "estado_ultimo"] == "CRISIS"
+    assert tabla.loc["indicador_104", "debil_ultimo"] == "CONDUCTOS"
+    assert tabla.loc["ventana_estado_156", "estado_ultimo"] == "CRISIS"
+    assert tabla.loc["ventana_estado_156", "debil_ultimo"] == "CONDUCTOS"
+    assert tabla.loc["agregacion_dos_peores", "debil_ultimo"] == "CONDUCTOS"
+    assert tabla.loc["agregacion_dos_peores", "pct_global_ultimo"] == pytest.approx(0.183, abs=1e-3)
+    assert tabla.loc["salud_directa", "estado_ultimo"] == "CRISIS"
+    assert tabla.loc["salud_directa", "pct_global_ultimo"] == pytest.approx(0.039, abs=1e-3)
+    assert "FONDEO" in tabla.loc["cortes_exigentes", "links_cambiados_ultimo"]
+    assert bool(tabla.loc["estado_min_104", "cambia_lectura_ultimo"]) is False
+    assert bool(tabla.loc["semaforo_permisivo", "cambia_lectura_ultimo"]) is False
+    assert bool(tabla.loc["semaforo_exigente", "cambia_lectura_ultimo"]) is False
 
 
 def test_paradoja_fondeo_numeros(resultado_sensibilidad):

@@ -1,6 +1,6 @@
 # Auditoría reproducible — ACUEDUCTO v3
 
-Generado: 2026-12-21 06:23 UTC
+Generado: datos al corte 2026-12-18 (sin marca de ejecución)
 Comando reproducible: `PYTHONPATH=src python3 -m acueducto_v3.auditoria`
 Sin red: reconstruye desde los crudos guardados y verifica hashes, contratos y coherencia.
 
@@ -42,7 +42,7 @@ Sin red: reconstruye desde los crudos guardados y verifica hashes, contratos y c
 | Doble verificación SOFR FRED vs NY Fed | PASS | 1487 fechas comparadas; diferencia maxima=0 |
 | Canario de futuro (datos posteriores no cambian el pasado) | PASS | TOTLL, NFCI, SOFR, QCNCAM770A (credito China) y COT al corte 2026-12-04 |
 | Contrato de panel semanal (viernes, orden, sin duplicados) | PASS | 311 filas; 2021-01-08 a 2026-12-18; 38 columnas |
-| Contrato de diagnostico (luz, global y eslabones al ultimo corte) | PASS | 18-dic: luz=ROJA global=ESTRES (14.8%); debil=FUENTE |
+| Contrato de diagnostico (luz, global y eslabones al ultimo corte) | PASS | 2026-12-18: luz=ROJA global=ESTRES (14.8%); debil=FUENTE |
 | Panel reconstruido coincide con data/processed | PASS | hash=87dd578d5341…; filas=311; columnas=38 |
 | Diagnostico reconstruido coincide con data/processed | PASS | hash=6f6c14415ed2…; filas=311; columnas=60 |
 | Cobertura completa (serie, fuente, unidades, fechas, hash) | PASS | 24 filas de cobertura; 3 grupos |

@@ -12,7 +12,6 @@ Uso: PYTHONPATH=src python3 -m acueducto_v3.comparar_v2
 from __future__ import annotations
 
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -356,7 +355,17 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
     panel = resultado["panel"]
     diag = resultado["diag"]
     reglas = resultado["reglas"]
-    generado_en = generado_en or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    fecha = diag["ultima_fecha"]
+    generado_en = generado_en or f"datos al corte {fecha} (sin marca de ejecución)"
+    ultimo = diag["ultimo_tabla"]
+    v2_luz = ultimo.iloc[0]["v2"]
+    v2_estado = ultimo.iloc[1]["v2"]
+    v2_pct = ultimo.iloc[2]["v2"]
+    links_tabla = diag["links"].set_index("eslabon")
+    calibracion_txt = "; ".join(
+        f"{link} {links_tabla.loc[link, 'ultimo_pct_v3']:.1%} vs {links_tabla.loc[link, 'ultimo_pct_v2']:.1%}"
+        for link in LINKS_V2
+    )
 
     tabla_panel = panel["tabla"].copy()
     tabla_panel["max_dif_abs"] = tabla_panel["max_dif_abs"].map(lambda x: "-" if pd.isna(x) else f"{x:,.4g}")
@@ -459,18 +468,20 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
         "",
         "## 6. Separación de causas (contrafactuales)",
         "",
-        f"- **Regla v3 aplicada a los percentiles de eslabón de v2** (mismos datos v2, sin FONDEO): al 2026-12-18 "
+        f"- **Regla v3 aplicada a los percentiles de eslabón de v2** (mismos datos v2, sin FONDEO): al {fecha} "
         f"daría estado global **{diag['contrafactual_v3_sobre_v2']['estado_global']}** "
         f"({diag['contrafactual_v3_sobre_v2']['pct_global']:.1%}) y luz **{diag['contrafactual_v3_sobre_v2']['luz']}** "
-        f"(v2 real: SANO 78.1% / VERDE). Conteos desde 2021: {_fmt_conteos(diag['contrafactual_v3_sobre_v2']['conteos_desde_2021'])}. "
-        "Es decir, solo cambiar la regla de global/semáforo ya convierte el VERDE de v2 en AMARILLA, pero no en ROJA.",
+        f"(v2 real: {v2_estado} {v2_pct} / {v2_luz}). Conteos desde 2021: {_fmt_conteos(diag['contrafactual_v3_sobre_v2']['conteos_desde_2021'])}. "
+        f"Es decir, solo cambiar la regla de global/semáforo ya lleva de {v2_luz} ({v2_estado}) a "
+        f"{diag['contrafactual_v3_sobre_v2']['luz']} ({diag['contrafactual_v3_sobre_v2']['estado_global']}), sin pasar por ROJA.",
         f"- **Regla v2 (ranking extra del global y del mínimo del semáforo) aplicada a los datos de v3**: con los 5 eslabones "
-        f"deja {diag['contrafactual_v2_sobre_v3_5']['semanas_con_lectura']} semanas con lectura al 18-dic "
+        f"deja {diag['contrafactual_v2_sobre_v3_5']['semanas_con_lectura']} semanas con lectura al {fecha} "
         f"(la ventana mínima de 130 no se completa con los datos desde 2021); con los 4 eslabones clásicos, "
         f"{diag['contrafactual_v2_sobre_v3_4']['semanas_con_lectura']} semanas. Por eso v3 usa el mínimo directo: "
-        "permite leer con 41 semanas válidas y es más transparente; es una diferencia de regla a confirmar.",
+        f"permite leer con {diag['v3_semanas_global']} semanas válidas y es más transparente; "
+        "T-08 resuelto (2026-12-21): se mantiene la regla v3.",
         "- **Calibración desde 2021 vs 2010:** los percentiles de eslabón de v3 son sistemáticamente más bajos "
-        "(FUENTE 14.8% vs 44.2%; CONDUCTOS 19.7% vs 45.0%; BANCOS 63.5% vs 89.6%; MERCADOS 51.8% vs 82.3%) "
+        f"({calibracion_txt}) "
         "porque el denominador histórico de v3 es 2021-2026. La sensibilidad muestra que ventana/agregación mueven "
         "severidad y eslabón débil, pero la luz ROJA se mantiene.",
         "- **Datos corregidos:** TOTLL/NFCI/China/rates/RRP cambian los valores de entrada de v2 vs v3; "
@@ -481,9 +492,9 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
         "- Todas las diferencias observadas tienen causa identificada: corte/lag, vintage/revisión, "
         "calibración 2021, FONDEO nuevo o regla global/semáforo.",
         "- v2 queda como línea base y no se toca. No se reemplaza hasta que el usuario acepte estas diferencias.",
-        "- Pendiente de decisión: confirmar la simplificación de v3 del global/semáforo (mínimo directo de "
-        "percentiles de eslabón) frente al ranking extra de v2; está cuantificada en los contrafactuales.",
-        "- Próximo paso natural: informe-clase y auditoría de cobertura; luego actualizar `DEUDA.md`/`REGLAS.md`.",
+        "- Decidido (2026-12-21, T-08 resuelto): se mantiene la simplificación de v3 del global/semáforo "
+        "(mínimo directo de percentiles de eslabón) frente al ranking extra de v2; está cuantificada en los contrafactuales.",
+        "- Próximo paso: informe-clase; auditoría, cobertura, `DEUDA.md` y `REGLAS.md` actualizados.",
         "",
     ]
     return "\n".join(lineas)

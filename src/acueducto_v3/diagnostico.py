@@ -2,7 +2,7 @@
 
 Reglas (heredadas como lecciones, reimplementadas limpias):
 - Cada indicador se lee por su percentil de salud dentro de su propia historia
-  (ventana expandente, mínimo 2.5 años).
+  (ventana expandente, mínimo de 1.5 años / 78 semanas, declarado en config).
 - La polaridad se aplica en un solo lugar: alto_malo invierte el percentil.
 - El peor indicador del eslabón manda (skipna=False: si falta una pieza del
   eslabón, el eslabón no se da por bueno).
@@ -28,7 +28,6 @@ from .metrics.registro import (
     ESLABONES_PUNTUAN,
     METRICAS,
     Metrica,
-    metricas_que_puntuan,
 )
 from .paths import ROOT
 
@@ -80,6 +79,36 @@ def validar_reglas(reglas: dict) -> None:
         raise RuntimeError("Reglas: agregacion_eslabon invalida")
     if reglas["estado_eslabon_modo"] not in {"percentil_historico", "salud_directa"}:
         raise RuntimeError("Reglas: estado_eslabon_modo invalido")
+    if not isinstance(reglas["china"], dict):
+        raise RuntimeError("Reglas: falta el mapa 'china'")
+    for clave in ("contra_menor_que", "neutro_menor_que"):
+        if clave not in reglas["china"]:
+            raise RuntimeError(f"Reglas: falta china.{clave}")
+    if not (0 <= reglas["china"]["contra_menor_que"] < reglas["china"]["neutro_menor_que"] <= 1):
+        raise RuntimeError("Reglas: cortes de china invalidos o fuera de orden")
+    if not isinstance(reglas["vulnerabilidad"], dict):
+        raise RuntimeError("Reglas: falta el mapa 'vulnerabilidad'")
+    for clave in (
+        "rrp_agotado_pct_max",
+        "rrp_bajo_pct_max",
+        "presion_alta_percentil",
+        "presion_minimo_semanas",
+    ):
+        if clave not in reglas["vulnerabilidad"]:
+            raise RuntimeError(f"Reglas: falta vulnerabilidad.{clave}")
+    vuln = reglas["vulnerabilidad"]
+    if not (0 < vuln["rrp_agotado_pct_max"] < vuln["rrp_bajo_pct_max"]):
+        raise RuntimeError("Reglas: umbrales de colchon RRP invalidos o fuera de orden")
+    if not (0 < vuln["presion_alta_percentil"] <= 1):
+        raise RuntimeError("Reglas: presion_alta_percentil invalida")
+    if not isinstance(vuln["presion_minimo_semanas"], int) or vuln["presion_minimo_semanas"] < 1:
+        raise RuntimeError("Reglas: presion_minimo_semanas invalida")
+    if int(reglas["ventana_minima_indicador_semanas"]) < 1:
+        raise RuntimeError("Reglas: ventana_minima_indicador_semanas invalida")
+    if not (int(reglas["ventana_estado_semanas"]) >= int(reglas["minimo_estado_semanas"]) >= 1):
+        raise RuntimeError("Reglas: ventanas de estado invalidas o fuera de orden")
+    if int(reglas["semanas_tendencia"]) < 1 or float(reglas["umbral_tendencia"]) < 0:
+        raise RuntimeError("Reglas: parametros de tendencia invalidos")
 
 
 def percentil_propio(valores: pd.Series, minimo_semanas: int) -> tuple[pd.Series, bool]:
@@ -106,19 +135,6 @@ def pct_a_estado(pct: float, reglas: dict) -> str | float:
     if pct < cortes["sano"]:
         return "ATENCION"
     return "SANO"
-
-
-def estado_a_pct_minimo(estado: str, reglas: dict) -> float:
-    cortes = reglas["cortes_estado"]
-    if estado == "SANO":
-        return cortes["sano"]
-    if estado == "ATENCION":
-        return cortes["atencion"]
-    if estado == "ESTRES":
-        return cortes["estres"]
-    if estado == "CRISIS":
-        return 0.0
-    return float("nan")
 
 
 def orden_estado(estado: str) -> int:
@@ -201,13 +217,14 @@ def calcular_diagnostico(
     reglas = reglas or cargar_reglas()
     indicadores, salud, degeneradas = evaluar_indicadores(panel, reglas, registro)
     diag = pd.DataFrame(index=panel.index)
+    puntuables = [m for m in registro if m.puntua]
 
-    for metrica in metricas_que_puntuan():
+    for metrica in puntuables:
         diag[f"{metrica.codigo}_pct"] = salud[metrica.codigo]
 
     eslabones = ESLABONES_PUNTUAN + [ESLABON_SATELITE]
     for eslabon in eslabones:
-        codigos = [m.codigo for m in metricas_que_puntuan(eslabon)]
+        codigos = [m.codigo for m in puntuables if m.eslabon == eslabon]
         if not codigos:
             continue
         sub = salud[codigos]
@@ -284,6 +301,15 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
         raise RuntimeError("Vulnerabilidad: panel vacio")
     fecha = panel.index[-1]
     fila = panel.iloc[-1]
+    requeridas = (
+        "RRP", "TGA", "WRESBAL", "DFF",
+        "SOFR_IORB_bp_sem_prom", "SRP_prom_4s_millones",
+    )
+    faltantes = [col for col in requeridas if col not in panel.columns or pd.isna(fila[col])]
+    if faltantes:
+        raise RuntimeError(
+            f"Vulnerabilidad: faltan datos al corte {pd.Timestamp(fecha).date()}: {', '.join(faltantes)}"
+        )
 
     rrp = panel["RRP"].astype(float)
     max_historico = rrp.expanding(min_periods=1).max().replace(0, np.nan)

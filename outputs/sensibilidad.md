@@ -1,6 +1,6 @@
 # Sensibilidad del diagnóstico — ACUEDUCTO v3
 
-Generado: 2026-12-21 06:01 UTC
+Generado: datos al corte 2026-12-18 (sin marca de ejecución)
 Comando reproducible: `PYTHONPATH=src python3 -m acueducto_v3.sensibilidad`
 
 Prueba de robustez de las convenciones (umbrales, ventanas, agregación y doble capa).
@@ -14,11 +14,11 @@ No modifica el diagnóstico de producción; solo mide si la lectura cambia fáci
 
 ## Tabla de variantes
 
-| variante | descripcion | indicador_min | estado_min | estado_ventana | agregacion | modo_estado | primer_global | n_global | luz_18dic | estado_18dic | pct_global_18dic | debil_18dic | sin_lectura_18dic | cambia_lectura_18dic | links_cambiados_18dic | coincide_luz_pct | coincide_estado_pct | cambios_luz_ultimas13 |
+| variante | descripcion | indicador_min | estado_min | estado_ventana | agregacion | modo_estado | primer_global | n_global | luz_ultimo | estado_ultimo | pct_global_ultimo | debil_ultimo | sin_lectura_ultimo | cambia_lectura_ultimo | links_cambiados_ultimo | coincide_luz_pct | coincide_estado_pct | cambios_luz_ultimas13 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | base | Convenciones oficiales actuales | 78 | 130 | 260 | peor | percentil_historico | 2026-03-13 | 41 | ROJA | ESTRES | 14.8% | FUENTE | no | no |  | 100% | 100% | 0 |
 | indicador_104 | Percentil propio del indicador con mínimo 2 años (104 semanas) | 104 | 130 | 260 | peor | percentil_historico | 2026-09-11 | 15 | ROJA | CRISIS | 8.2% | CONDUCTOS | no | sí | CONDUCTOS | 93% | 73% | 0 |
-| indicador_130 | Percentil propio del indicador con mínimo 2.5 años (130 semanas) | 130 | 130 | 260 | peor | percentil_historico | - | 0 | - | - | - | - | sí | sí | CONDUCTOS, BANCOS | - | - | 0 |
+| indicador_130 | Percentil propio del indicador con mínimo 2.5 años (130 semanas) | 130 | 130 | 260 | peor | percentil_historico | - | 0 | - | - | - | - | sí | no | CONDUCTOS, BANCOS | - | - | 0 |
 | estado_min_104 | Percentil del eslabón con mínimo 2 años (104 semanas válidas) | 78 | 104 | 260 | peor | percentil_historico | 2025-09-12 | 67 | ROJA | ESTRES | 14.8% | FUENTE | no | no |  | 100% | 100% | 0 |
 | ventana_estado_156 | Percentil del eslabón sobre ventana móvil de 3 años (156 semanas) | 78 | 130 | 156 | peor | percentil_historico | 2026-03-13 | 41 | ROJA | CRISIS | 1.3% | CONDUCTOS | no | sí | CONDUCTOS | 93% | 73% | 0 |
 | cortes_permisivos | Cortes de estado más laxos: SANO>=0.35, ATENCION>=0.22, ESTRES>=0.08 | 78 | 130 | 260 | peor | percentil_historico | 2026-03-13 | 41 | ROJA | ESTRES | 14.8% | FUENTE | no | no |  | 93% | 83% | 1 |
@@ -30,8 +30,8 @@ No modifica el diagnóstico de producción; solo mide si la lectura cambia fáci
 
 ## Conclusiones de robustez
 
-Variantes que **cambian** la lectura del 18-dic (luz, estado global, eslabón débil o algún eslabón): `indicador_104`, `ventana_estado_156`, `cortes_exigentes`, `agregacion_dos_peores`, `salud_directa`.
-Variantes **sin lectura** al 18-dic por ventana insuficiente: `indicador_130`.
+Variantes que **cambian** la lectura al 2026-12-18 (luz, estado global, eslabón débil o algún eslabón): `indicador_104`, `ventana_estado_156`, `cortes_exigentes`, `agregacion_dos_peores`, `salud_directa`.
+Variantes **sin lectura** al 2026-12-18 por ventana insuficiente: `indicador_130`.
 - `indicador_104`: luz ROJA / global CRISIS (8.2%) / débil CONDUCTOS [cambia: CONDUCTOS; coincide luz histórica 93%].
 - `ventana_estado_156`: luz ROJA / global CRISIS (1.3%) / débil CONDUCTOS [cambia: CONDUCTOS; coincide luz histórica 93%].
 - `cortes_exigentes`: luz ROJA / global ESTRES (14.8%) / débil FUENTE [cambia: FONDEO; coincide luz histórica 93%].

@@ -1,6 +1,6 @@
 # Diferencias v2 vs v3 — ACUEDUCTO
 
-Generado: 2026-12-21 06:10 UTC
+Generado: datos al corte 2026-12-18 (sin marca de ejecución)
 Comando reproducible: `PYTHONPATH=src python3 -m acueducto_v3.comparar_v2`
 
 Documento de corrida paralela. Lee v2 en **solo lectura** desde
@@ -168,8 +168,8 @@ o donde la ventana de calibración cambia el denominador del percentil (2021+ vs
 
 ## 6. Separación de causas (contrafactuales)
 
-- **Regla v3 aplicada a los percentiles de eslabón de v2** (mismos datos v2, sin FONDEO): al 2026-12-18 daría estado global **SANO** (44.2%) y luz **AMARILLA** (v2 real: SANO 78.1% / VERDE). Conteos desde 2021: ROJA: 173, AMARILLA: 101, VERDE: 37. Es decir, solo cambiar la regla de global/semáforo ya convierte el VERDE de v2 en AMARILLA, pero no en ROJA.
-- **Regla v2 (ranking extra del global y del mínimo del semáforo) aplicada a los datos de v3**: con los 5 eslabones deja 0 semanas con lectura al 18-dic (la ventana mínima de 130 no se completa con los datos desde 2021); con los 4 eslabones clásicos, 0 semanas. Por eso v3 usa el mínimo directo: permite leer con 41 semanas válidas y es más transparente; es una diferencia de regla a confirmar.
+- **Regla v3 aplicada a los percentiles de eslabón de v2** (mismos datos v2, sin FONDEO): al 2026-12-18 daría estado global **SANO** (44.2%) y luz **AMARILLA** (v2 real: SANO 78.1% / VERDE). Conteos desde 2021: ROJA: 173, AMARILLA: 101, VERDE: 37. Es decir, solo cambiar la regla de global/semáforo ya lleva de VERDE (SANO) a AMARILLA (SANO), sin pasar por ROJA.
+- **Regla v2 (ranking extra del global y del mínimo del semáforo) aplicada a los datos de v3**: con los 5 eslabones deja 0 semanas con lectura al 2026-12-18 (la ventana mínima de 130 no se completa con los datos desde 2021); con los 4 eslabones clásicos, 0 semanas. Por eso v3 usa el mínimo directo: permite leer con 41 semanas válidas y es más transparente; T-08 resuelto (2026-12-21): se mantiene la regla v3.
 - **Calibración desde 2021 vs 2010:** los percentiles de eslabón de v3 son sistemáticamente más bajos (FUENTE 14.8% vs 44.2%; CONDUCTOS 19.7% vs 45.0%; BANCOS 63.5% vs 89.6%; MERCADOS 51.8% vs 82.3%) porque el denominador histórico de v3 es 2021-2026. La sensibilidad muestra que ventana/agregación mueven severidad y eslabón débil, pero la luz ROJA se mantiene.
 - **Datos corregidos:** TOTLL/NFCI/China/rates/RRP cambian los valores de entrada de v2 vs v3; las correlaciones de indicadores (sección 5) miden cuánto pesa esa corrección.
 
@@ -177,5 +177,5 @@ o donde la ventana de calibración cambia el denominador del percentil (2021+ vs
 
 - Todas las diferencias observadas tienen causa identificada: corte/lag, vintage/revisión, calibración 2021, FONDEO nuevo o regla global/semáforo.
 - v2 queda como línea base y no se toca. No se reemplaza hasta que el usuario acepte estas diferencias.
-- Pendiente de decisión: confirmar la simplificación de v3 del global/semáforo (mínimo directo de percentiles de eslabón) frente al ranking extra de v2; está cuantificada en los contrafactuales.
-- Próximo paso natural: informe-clase y auditoría de cobertura; luego actualizar `DEUDA.md`/`REGLAS.md`.
+- Decidido (2026-12-21, T-08 resuelto): se mantiene la simplificación de v3 del global/semáforo (mínimo directo de percentiles de eslabón) frente al ranking extra de v2; está cuantificada en los contrafactuales.
+- Próximo paso: informe-clase; auditoría, cobertura, `DEUDA.md` y `REGLAS.md` actualizados.

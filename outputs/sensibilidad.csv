@@ -1,7 +1,7 @@
-variante,descripcion,indicador_min,estado_min,estado_ventana,agregacion,modo_estado,primer_global,n_global,luz_18dic,estado_18dic,pct_global_18dic,debil_18dic,sin_lectura_18dic,cambia_lectura_18dic,links_cambiados_18dic,coincide_luz_pct,coincide_estado_pct,cambios_luz_ultimas13
+variante,descripcion,indicador_min,estado_min,estado_ventana,agregacion,modo_estado,primer_global,n_global,luz_ultimo,estado_ultimo,pct_global_ultimo,debil_ultimo,sin_lectura_ultimo,cambia_lectura_ultimo,links_cambiados_ultimo,coincide_luz_pct,coincide_estado_pct,cambios_luz_ultimas13
 base,Convenciones oficiales actuales,78,130,260,peor,percentil_historico,2026-03-13,41,ROJA,ESTRES,0.14782608695652175,FUENTE,False,False,,1.0,1.0,0
 indicador_104,Percentil propio del indicador con mínimo 2 años (104 semanas),104,130,260,peor,percentil_historico,2026-09-11,15,ROJA,CRISIS,0.08241758241758242,CONDUCTOS,False,True,CONDUCTOS,0.9333333333333333,0.7333333333333333,0
-indicador_130,Percentil propio del indicador con mínimo 2.5 años (130 semanas),130,130,260,peor,percentil_historico,,0,,,,,True,True,"CONDUCTOS, BANCOS",,,0
+indicador_130,Percentil propio del indicador con mínimo 2.5 años (130 semanas),130,130,260,peor,percentil_historico,,0,,,,,True,False,"CONDUCTOS, BANCOS",,,0
 estado_min_104,Percentil del eslabón con mínimo 2 años (104 semanas válidas),78,104,260,peor,percentil_historico,2025-09-12,67,ROJA,ESTRES,0.14782608695652175,FUENTE,False,False,,1.0,1.0,0
 ventana_estado_156,Percentil del eslabón sobre ventana móvil de 3 años (156 semanas),78,130,156,peor,percentil_historico,2026-03-13,41,ROJA,CRISIS,0.01282051282051282,CONDUCTOS,False,True,CONDUCTOS,0.926829268292683,0.7317073170731707,0
 cortes_permisivos,"Cortes de estado más laxos: SANO>=0.35, ATENCION>=0.22, ESTRES>=0.08",78,130,260,peor,percentil_historico,2026-03-13,41,ROJA,ESTRES,0.14782608695652175,FUENTE,False,False,,0.926829268292683,0.8292682926829268,1

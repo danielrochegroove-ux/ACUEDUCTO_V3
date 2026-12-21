@@ -1,8 +1,8 @@
 # ACUEDUCTO v3 — Documento de diseño
 
 **Fecha:** 2026-12-20
-**Estado:** diseño, sin código todavía.
-**Carpeta propuesta:** `D:\ACUEDUCTO_V3` (ACUEDUCTO v2 en `D:\ACUEDUCTO` queda intacto como línea base).
+**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela y auditoría; 2026-12-21). Pendiente: informe-clase y web.
+**Carpeta:** `D:\ACUEDUCTO_V3` (ACUEDUCTO v2 en `D:\ACUEDUCTO` queda intacto como línea base).
 
 ---
 
@@ -581,7 +581,7 @@ Decisiones tomadas (2026-12-20):
 11. CHINA satélite: crédito, yuan, reservas, inmobiliario.
 12. Cómo leer el informe y decidir sin adivinar.
 
-### 17.4 Implementación (sin código todavía)
+### 17.4 Implementación del informe-clase (pendiente)
 
 - `config/syllabus.yml`: 12 lecciones, orden, preguntas del mini-ejercicio.
 - `config/glosario.yml`: términos y definiciones en criollo.

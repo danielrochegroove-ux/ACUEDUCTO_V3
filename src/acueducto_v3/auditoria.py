@@ -182,7 +182,6 @@ def _comparar_procesado(nombre: str, actual: pd.DataFrame) -> tuple[str, str]:
 
 def construir_cobertura(
     catalogo: dict,
-    fuentes: dict,
     panel_v3: pd.DataFrame,
     versiones: dict[str, pd.DataFrame],
     sofr_nyfed: pd.DataFrame,
@@ -230,7 +229,15 @@ def construir_cobertura(
 
     # NY Fed SOFR (volumen de contexto + doble verificacion de tasa)
     meta_sofr = nyfed.cargar_snapshot_sofr()["metadata"]
-    eleg_sofr = sofr_nyfed[sofr_nyfed["known_at"] <= corte].sort_values("effective_date").iloc[-1]
+    elegibles_sofr = sofr_nyfed[sofr_nyfed["known_at"] <= corte].sort_values("effective_date")
+    if not elegibles_sofr.empty:
+        eleg_sofr = elegibles_sofr.iloc[-1]
+        obs_sofr = pd.Timestamp(eleg_sofr["effective_date"])
+        conocido_sofr = pd.Timestamp(eleg_sofr["known_at"])
+    else:
+        obs_sofr = pd.NaT
+        conocido_sofr = pd.NaT
+    valor_volumen = panel_v3.loc[ultima_fecha, "SOFR_volumen_billones_usd"]
     filas.append({
         "grupo": "NYFED",
         "serie": "SOFR_NYFED",
@@ -240,11 +247,11 @@ def construir_cobertura(
         "frecuencia": "diaria",
         "unidades_panel": "miles de millones de USD (volumen)",
         "columna_panel": "SOFR_volumen_billones_usd",
-        "ultima_observacion": str(pd.Timestamp(eleg_sofr["effective_date"]).date()),
-        "conocido_en": str(eleg_sofr["known_at"]),
-        "antiguedad_dias_observacion": int((ultima_fecha - pd.Timestamp(eleg_sofr["effective_date"])).days),
-        "antiguedad_dias_conocido": int((corte.tz_localize(None).normalize() - pd.Timestamp(eleg_sofr["known_at"]).tz_localize(None).normalize()).days),
-        "ultimo_valor_panel": float(panel_v3.loc[ultima_fecha, "SOFR_volumen_billones_usd"]),
+        "ultima_observacion": str(obs_sofr.date()) if pd.notna(obs_sofr) else None,
+        "conocido_en": str(conocido_sofr) if pd.notna(conocido_sofr) else None,
+        "antiguedad_dias_observacion": int((ultima_fecha - obs_sofr).days) if pd.notna(obs_sofr) else None,
+        "antiguedad_dias_conocido": int((corte.tz_localize(None).normalize() - conocido_sofr.tz_localize(None).normalize()).days) if pd.notna(conocido_sofr) else None,
+        "ultimo_valor_panel": float(valor_volumen) if pd.notna(valor_volumen) else None,
         "hash_crudo": meta_sofr.get("hash"),
         "retrieved_at": meta_sofr.get("retrieved_at"),
         "notas": "Tasa verificada contra FRED; volumen solo contexto",
@@ -359,6 +366,7 @@ def ejecutar_auditoria(
 
     # Contrato del diagnostico
     fila = diag_v3.iloc[-1]
+    fecha_ultima = str(pd.Timestamp(panel_v3.index[-1]).date())
     links = registro.ESLABONES_PUNTUAN
     problemas_diag = []
     if len(diag_v3) != len(panel_v3):
@@ -371,7 +379,7 @@ def ejecutar_auditoria(
         if pd.isna(fila[f"{eslabon}_pct"]):
             problemas_diag.append(f"{eslabon}_pct vacio")
     _check(checks, "Contrato de diagnostico (luz, global y eslabones al ultimo corte)", not problemas_diag,
-           f"18-dic: luz={fila['luz']} global={fila['estado_global']} ({fila['pct_global']:.1%}); "
+           f"{fecha_ultima}: luz={fila['luz']} global={fila['estado_global']} ({fila['pct_global']:.1%}); "
            f"debil={fila['eslabon_debil']}" if not problemas_diag else "; ".join(problemas_diag))
 
     # Comparacion con derivados guardados
@@ -385,7 +393,7 @@ def ejecutar_auditoria(
         _check(checks, "Diagnostico reconstruido coincide con data/processed", estado_diag in {"coinciden", "sin_salida_previa"},
                detalle_diag)
 
-    cobertura = construir_cobertura(catalogo, fuentes, panel_v3, versiones, sofr_nyfed, srp_diario, cot)
+    cobertura = construir_cobertura(catalogo, panel_v3, versiones, sofr_nyfed, srp_diario, cot)
     problemas_cob = []
     if cobertura["serie"].duplicated().any():
         problemas_cob.append("series duplicadas")
@@ -436,9 +444,8 @@ def _md_tabla(tabla: pd.DataFrame) -> str:
 
 
 def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
-    from datetime import datetime, timezone
-
-    generado_en = generado_en or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    fecha = resultado["resumen"]["fecha"]
+    generado_en = generado_en or f"datos al corte {fecha} (sin marca de ejecución)"
     checks = pd.DataFrame(resultado["checks"])
     n_ok = int((checks["estado"] == "PASS").sum())
     n_falla = int((checks["estado"] != "PASS").sum())

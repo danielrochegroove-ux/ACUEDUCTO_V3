@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import sys
 from copy import deepcopy
-from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -117,7 +116,7 @@ def _comparar_variante(nombre: str, descripcion: str, reglas: dict, diag: pd.Dat
         if _distintos(fila[f"{eslabon}_estado"], base[f"{eslabon}_estado"])
     ]
     sin_lectura = bool(pd.isna(fila["luz"]) or pd.isna(fila["estado_global"]))
-    cambia_lectura = (
+    cambia_lectura = False if sin_lectura else (
         _distintos(fila["luz"], base["luz"])
         or _distintos(fila["estado_global"], base["estado_global"])
         or _distintos(fila["eslabon_debil"], base["eslabon_debil"])
@@ -153,13 +152,13 @@ def _comparar_variante(nombre: str, descripcion: str, reglas: dict, diag: pd.Dat
             if diag["pct_global"].first_valid_index() is not None else None
         ),
         "n_global": int(diag["pct_global"].notna().sum()),
-        "luz_18dic": fila["luz"] if pd.notna(fila["luz"]) else None,
-        "estado_18dic": fila["estado_global"] if pd.notna(fila["estado_global"]) else None,
-        "pct_global_18dic": float(fila["pct_global"]) if pd.notna(fila["pct_global"]) else None,
-        "debil_18dic": fila["eslabon_debil"] if pd.notna(fila["eslabon_debil"]) else None,
-        "sin_lectura_18dic": sin_lectura,
-        "cambia_lectura_18dic": bool(cambia_lectura),
-        "links_cambiados_18dic": ", ".join(links_cambiados) if links_cambiados else "",
+        "luz_ultimo": fila["luz"] if pd.notna(fila["luz"]) else None,
+        "estado_ultimo": fila["estado_global"] if pd.notna(fila["estado_global"]) else None,
+        "pct_global_ultimo": float(fila["pct_global"]) if pd.notna(fila["pct_global"]) else None,
+        "debil_ultimo": fila["eslabon_debil"] if pd.notna(fila["eslabon_debil"]) else None,
+        "sin_lectura_ultimo": sin_lectura,
+        "cambia_lectura_ultimo": bool(cambia_lectura),
+        "links_cambiados_ultimo": ", ".join(links_cambiados) if links_cambiados else "",
         "coincide_luz_pct": coincide_luz,
         "coincide_estado_pct": coincide_estado,
         "cambios_luz_ultimas13": cambios_recientes,
@@ -225,7 +224,7 @@ def _md_tabla(tabla: pd.DataFrame) -> str:
                     celdas.append("-")
                 elif columna.startswith("coincide"):
                     celdas.append(f"{valor:.0%}")
-                elif columna == "pct_global_18dic":
+                elif columna == "pct_global_ultimo":
                     celdas.append(f"{valor:.1%}")
                 else:
                     celdas.append(f"{valor:.2f}")
@@ -243,10 +242,11 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
     tabla = resultado["tabla"]
     fondeo = resultado["fondeo"]
     base = tabla[tabla["variante"] == "base"].iloc[0]
-    generado_en = generado_en or datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
-    sin_lectura = tabla[tabla["sin_lectura_18dic"] == True]["variante"].tolist()  # noqa: E712
+    fecha = fondeo["fecha"]
+    generado_en = generado_en or f"datos al corte {fecha} (sin marca de ejecución)"
+    sin_lectura = tabla[tabla["sin_lectura_ultimo"] == True]["variante"].tolist()  # noqa: E712
     cambian = tabla[
-        (tabla["cambia_lectura_18dic"] == True) & (tabla["sin_lectura_18dic"] == False)  # noqa: E712
+        (tabla["cambia_lectura_ultimo"] == True) & (tabla["sin_lectura_ultimo"] == False)  # noqa: E712
     ]["variante"].tolist()
     lineas = [
         "# Sensibilidad del diagnóstico — ACUEDUCTO v3",
@@ -260,8 +260,8 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
         "## Lectura base al último corte",
         "",
         f"- Fecha de corte: {fondeo['fecha']}",
-        f"- Luz: **{base['luz_18dic']}** | Estado global: **{base['estado_18dic']}** "
-        f"({base['pct_global_18dic']:.1%}) | Eslabón más débil: **{base['debil_18dic']}**",
+        f"- Luz: **{base['luz_ultimo']}** | Estado global: **{base['estado_ultimo']}** "
+        f"({base['pct_global_ultimo']:.1%}) | Eslabón más débil: **{base['debil_ultimo']}**",
         f"- Primer viernes con diagnóstico global válido: {base['primer_global']} "
         f"({int(base['n_global'])} semanas válidas)",
         "",
@@ -274,29 +274,29 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
     ]
     if cambian:
         lineas.append(
-            "Variantes que **cambian** la lectura del 18-dic (luz, estado global, eslabón débil o algún eslabón): "
+            f"Variantes que **cambian** la lectura al {fecha} (luz, estado global, eslabón débil o algún eslabón): "
             + ", ".join(f"`{nombre}`" for nombre in cambian)
             + "."
         )
     else:
         lineas.append(
-            "Ninguna variante cambia la lectura del 18-dic (luz, estado global, eslabón débil ni estados por eslabón)."
+            f"Ninguna variante cambia la lectura al {fecha} (luz, estado global, eslabón débil ni estados por eslabón)."
         )
     if sin_lectura:
         lineas.append(
-            "Variantes **sin lectura** al 18-dic por ventana insuficiente: "
+            f"Variantes **sin lectura** al {fecha} por ventana insuficiente: "
             + ", ".join(f"`{nombre}`" for nombre in sin_lectura)
             + "."
         )
     for _, fila in tabla.iterrows():
-        if fila["variante"] == "base" or fila["sin_lectura_18dic"]:
+        if fila["variante"] == "base" or fila["sin_lectura_ultimo"]:
             continue
-        if fila["cambia_lectura_18dic"]:
-            detalle = fila["links_cambiados_18dic"] or "cambia luz/global/debil"
+        if fila["cambia_lectura_ultimo"]:
+            detalle = fila["links_cambiados_ultimo"] or "cambia luz/global/debil"
             coincide = "-" if pd.isna(fila["coincide_luz_pct"]) else f"{fila['coincide_luz_pct']:.0%}"
             lineas.append(
-                f"- `{fila['variante']}`: luz {fila['luz_18dic']} / global {fila['estado_18dic']} "
-                f"({fila['pct_global_18dic']:.1%}) / débil {fila['debil_18dic']} "
+                f"- `{fila['variante']}`: luz {fila['luz_ultimo']} / global {fila['estado_ultimo']} "
+                f"({fila['pct_global_ultimo']:.1%}) / débil {fila['debil_ultimo']} "
                 f"[cambia: {detalle}; coincide luz histórica {coincide}]."
             )
     lineas.extend([
@@ -341,14 +341,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(f"  OK SENSIBILIDAD: {len(resultado['tabla'])} variantes -> {md_path} y {csv_path}")
     for fila in resultado["tabla"].itertuples(index=False):
-        if fila.sin_lectura_18dic:
-            print(f"    {fila.variante:<24} SIN LECTURA al 18-dic (ventana insuficiente)")
+        if fila.sin_lectura_ultimo:
+            print(f"    {fila.variante:<24} SIN LECTURA al {resultado['fondeo']['fecha']} (ventana insuficiente)")
             continue
-        marca = "CAMBIA" if fila.cambia_lectura_18dic else "igual"
+        marca = "CAMBIA" if fila.cambia_lectura_ultimo else "igual"
         coincide = "-" if pd.isna(fila.coincide_luz_pct) else f"{fila.coincide_luz_pct:.0%}"
         print(
-            f"    {fila.variante:<24} {marca:<6} luz={fila.luz_18dic} global={fila.estado_18dic} "
-            f"pct={fila.pct_global_18dic:.3f} debil={fila.debil_18dic} coincide_luz={coincide}"
+            f"    {fila.variante:<24} {marca:<6} luz={fila.luz_ultimo} global={fila.estado_ultimo} "
+            f"pct={fila.pct_global_ultimo:.3f} debil={fila.debil_ultimo} coincide_luz={coincide}"
         )
     return 0
 

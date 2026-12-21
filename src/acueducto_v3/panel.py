@@ -104,11 +104,11 @@ def fechas_panel(cot: pd.DataFrame, zona: ZoneInfo, ahora: pd.Timestamp | None =
     return validas
 
 
-def _spreads_semanales_todos(versioness: dict[str, pd.DataFrame], cortes: list[pd.Timestamp]) -> list[dict[str, float]]:
+def _spreads_semanales_todos(versiones: dict[str, pd.DataFrame], cortes: list[pd.Timestamp]) -> list[dict[str, float]]:
     codigos = ("SOFR", "EFFR", "IORB")
     datos = {}
     for codigo in codigos:
-        df = versioness[codigo].sort_values(
+        df = versiones[codigo].sort_values(
             ["known_at", "realtime_start"], kind="mergesort"
         ).reset_index(drop=True)
         datos[codigo] = (

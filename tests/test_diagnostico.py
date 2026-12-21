@@ -117,6 +117,46 @@ def test_diagnostico_golden_2026_12_18(diag):
     assert diag.attrs.get("degeneradas") == []
 
 
+def test_diagnostico_respeta_registro_personalizado(panel_construido, reglas):
+    extra = registro.Metrica(
+        "FUENTE_prueba_extra",
+        "FUENTE",
+        "Prueba de registro personalizado",
+        "Serie creciente de prueba para verificar que el registro parametrizado se usa.",
+        "indice(panel)",
+        "bajo_malo",
+        True,
+        lambda p: pd.Series(np.arange(len(p), dtype=float), index=p.index),
+    )
+    diag_custom = diagnostico.calcular_diagnostico(panel_construido, reglas, registro.METRICAS + (extra,))
+    assert "FUENTE_prueba_extra_pct" in diag_custom.columns
+    assert pd.isna(diag_custom["FUENTE_prueba_extra_pct"].iloc[0])
+
+
+def test_reglas_validan_china_vulnerabilidad_y_ventanas(reglas):
+    malas_china = copy.deepcopy(reglas)
+    del malas_china["china"]["neutro_menor_que"]
+    with pytest.raises(RuntimeError, match="china.neutro_menor_que"):
+        diagnostico.validar_reglas(malas_china)
+
+    malas_vuln = copy.deepcopy(reglas)
+    del malas_vuln["vulnerabilidad"]["presion_minimo_semanas"]
+    with pytest.raises(RuntimeError, match="vulnerabilidad.presion_minimo_semanas"):
+        diagnostico.validar_reglas(malas_vuln)
+
+    malas_ventana = copy.deepcopy(reglas)
+    malas_ventana["minimo_estado_semanas"] = 999
+    with pytest.raises(RuntimeError, match="ventanas de estado"):
+        diagnostico.validar_reglas(malas_ventana)
+
+
+def test_vulnerabilidad_falla_si_falta_dato_al_corte(reglas):
+    panel = _panel_sintetico_vulnerabilidad(False).copy()
+    panel.iloc[-1, panel.columns.get_loc("RRP")] = np.nan
+    with pytest.raises(RuntimeError, match="faltan datos al corte"):
+        diagnostico.evaluar_vulnerabilidad(panel, reglas)
+
+
 def test_canario_de_futuro_en_diagnostico(panel_construido, diag, reglas):
     fecha_corte = pd.Timestamp("2026-12-04")
     panel_corto = panel_construido.loc[:fecha_corte]
