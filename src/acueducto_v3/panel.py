@@ -47,13 +47,14 @@ PANEL_COLUMN = {
     "EFFR": "EFFR",
     "IORB": "IORB",
     "WALCL": "WALCL",
-    "WRESBAL": "WRESBAL",
-    "WTREGEN": "TGA",
+    "WRBWFRBL": "RESERVAS",
+    "WDTGAL": "TGA",
     "RRPONTSYD": "RRP",
     "DFF": "DFF",
     "DGS10": "DGS10",
     "DGS2": "DGS2",
     "TOTLL": "TOTLL",
+    "TLAACBW027SBOG": "Activos_bancos",
     "DRTSCILM": "SLOOS",
     "NFCI": "NFCI",
     "VIXCLS": "VIX",
@@ -64,21 +65,23 @@ PANEL_COLUMN = {
     "QCNR628BIS": "CN_Inmob",
 }
 
+SERIES_H41_FUENTE = ("WALCL", "WRBWFRBL", "WDTGAL")
+
 COLUMNAS_ORDEN = [
     # FUENTE (el tanque)
-    "WALCL", "WRESBAL", "TGA", "RRP", "Liquidez_neta", "Transmision",
+    "WALCL", "RESERVAS", "TGA", "RRP", "Liquidez_neta", "Transmision",
     # FONDEO (plomería fina)
     "SOFR", "EFFR", "IORB",
     "SOFR_IORB_bp", "EFFR_IORB_bp", "SOFR_EFFR_bp",
     "SOFR_IORB_bp_sem_prom", "SOFR_IORB_bp_sem_max",
     "EFFR_IORB_bp_sem_prom", "EFFR_IORB_bp_sem_max",
     "SOFR_EFFR_bp_sem_prom", "SOFR_EFFR_bp_sem_max",
-    "SRP_uso_dia_millones", "SRP_prom_4s_millones", "SRP_max_4s_millones",
+    "SRP_uso_dia_millones", "SRP_prom_4s_millones", "SRP_max_4s_millones", "SRP_max_4s_fecha",
     "SOFR_volumen_billones_usd",
     # CONDUCTOS
     "DFF", "DGS10", "DGS2", "Curva_10Y2Y", "BAA10Y",
     # BANCOS
-    "TOTLL", "SLOOS",
+    "TOTLL", "Activos_bancos", "Transmision_activos", "SLOOS",
     # MERCADOS
     "NFCI", "VIX",
     "CO_OpenInterest", "CO_AssetMgr_Net", "CO_LevFunds_Net",
@@ -92,16 +95,87 @@ def _zona(catalogo: dict) -> ZoneInfo:
 
 
 def fechas_panel(cot: pd.DataFrame, zona: ZoneInfo, ahora: pd.Timestamp | None = None) -> list[pd.Timestamp]:
-    """Viernes del calendario COT cuyo corte 16:30 ET ya ocurrió."""
+    """Viernes de corte del panel (16:30 ET) que ya ocurrieron.
+
+    El panel es semanal y siempre se ancla a viernes. Con dos publicaciones
+    semanales del COT (miércoles y viernes) los miércoles también aparecen en
+    known_at, pero NO crean filas de panel: se usan para saber qué se conocía
+    antes, y el corte semanal sigue siendo el viernes.
+    """
     ahora = ahora or ahora_en(zona)
     fechas = (
         cot["known_at"].dt.tz_convert(zona).dt.normalize().dt.tz_localize(None)
         .drop_duplicates().sort_values()
     )
+    fechas = fechas[fechas.dt.dayofweek == 4]
     validas = [f for f in fechas if timestamp_conocido(f, HORA_CORTE, zona) <= ahora]
     if not validas:
         raise RuntimeError("Panel: no hay viernes con corte valido")
     return validas
+
+
+def resolver_fuente(
+    versiones: dict[str, pd.DataFrame],
+    corte,
+    zona: ZoneInfo,
+    factor_rrp: float = 1000.0,
+) -> dict:
+    """Resuelve FUENTE con una sola base temporal: el mismo miércoles del H.4.1.
+
+    - WALCL, WRBWFRBL y WDTGAL deben compartir fecha de observación.
+    - RRPONTSYD se toma de ese mismo miércoles; si el miércoles fue feriado y
+      FRED no publicó ON RRP, se admite únicamente el día calendario anterior
+      (nunca el viernes del corte ni un dato posterior), y se declara la fecha.
+    - Si los componentes no comparten fecha/base, falla (fail-closed).
+    """
+    corte_ts = pd.Timestamp(corte)
+    corte_ts = corte_ts.tz_localize(zona) if corte_ts.tzinfo is None else corte_ts.tz_convert(zona)
+
+    fechas: dict[str, pd.Timestamp] = {}
+    conocidos: dict[str, pd.Timestamp] = {}
+    valores: dict[str, float] = {}
+    for codigo in SERIES_H41_FUENTE:
+        res = fred.as_of(versiones[codigo], corte_ts, zona)
+        if pd.isna(res["observation_date"]):
+            raise RuntimeError(f"Panel FUENTE: sin dato H.4.1 para {codigo}")
+        fechas[codigo] = pd.Timestamp(res["observation_date"])
+        conocidos[codigo] = pd.Timestamp(res["known_at"])
+        valores[codigo] = float(res["value"])
+    if len(set(fechas.values())) != 1:
+        detalle = ", ".join(f"{c}={fechas[c].date()}" for c in SERIES_H41_FUENTE)
+        raise RuntimeError(f"Panel FUENTE: componentes H.4.1 no comparten fecha ({detalle})")
+    fecha_h41 = fechas["WALCL"]
+
+    rrp = versiones["RRPONTSYD"]
+    candidatas = rrp[(rrp["observation_date"] == fecha_h41) & (rrp["known_at"] <= corte_ts)]
+    if not candidatas.empty:
+        fila_rrp = candidatas.sort_values("realtime_start").iloc[-1]
+    else:
+        previas = rrp[(rrp["observation_date"] < fecha_h41) & (rrp["known_at"] <= corte_ts)]
+        if previas.empty:
+            raise RuntimeError(f"Panel FUENTE: sin ON RRP conocido al corte {corte_ts}")
+        fecha_prev = previas["observation_date"].max()
+        if (fecha_h41 - fecha_prev).days > 1:
+            raise RuntimeError(
+                f"Panel FUENTE: ON RRP del {fecha_prev.date()} no corresponde al miércoles "
+                f"{fecha_h41.date()} (falta el dato del mismo día/feriado)"
+            )
+        fila_rrp = previas[previas["observation_date"] == fecha_prev].sort_values(
+            "realtime_start"
+        ).iloc[-1]
+        fechas["RRPONTSYD"] = pd.Timestamp(fila_rrp["observation_date"])
+    if "RRPONTSYD" not in fechas:
+        fechas["RRPONTSYD"] = pd.Timestamp(fila_rrp["observation_date"])
+    conocidos["RRPONTSYD"] = pd.Timestamp(fila_rrp["known_at"])
+    valores["RRPONTSYD"] = float(fila_rrp["value"]) * float(factor_rrp)
+
+    return {
+        "fecha_h41": fecha_h41,
+        "fecha_rrp": fechas["RRPONTSYD"],
+        "fechas_observacion": fechas,
+        "conocidos": conocidos,
+        "valores": valores,
+    }
 
 
 def _spreads_semanales_todos(versiones: dict[str, pd.DataFrame], cortes: list[pd.Timestamp]) -> list[dict[str, float]]:
@@ -174,6 +248,7 @@ def _srp_todos(srp_diario: pd.DataFrame, fechas: list[pd.Timestamp], cortes: lis
         "SRP_uso_dia_millones": float("nan"),
         "SRP_prom_4s_millones": float("nan"),
         "SRP_max_4s_millones": float("nan"),
+        "SRP_max_4s_fecha": pd.NaT,
     }
     if srp_diario.empty:
         return [dict(vacio) for _ in fechas]
@@ -191,13 +266,54 @@ def _srp_todos(srp_diario: pd.DataFrame, fechas: list[pd.Timestamp], cortes: lis
         valores_k = valores[:k]
         fecha_norm = np.datetime64(pd.Timestamp(fecha).normalize())
         inicio = np.datetime64(pd.Timestamp(fecha).normalize() - pd.Timedelta(days=DIAS_VENTANA_SRP - 1))
-        ventana = valores_k[(fechas_k >= inicio) & (fechas_k <= fecha_norm)]
+        mascara = (fechas_k >= inicio) & (fechas_k <= fecha_norm)
+        ventana = valores_k[mascara]
+        ventana_fechas = fechas_k[mascara]
         ultimo_idx = int(np.argmax(fechas_k))
+        if len(ventana):
+            idx_max = int(np.argmax(ventana))
+            max_fecha = pd.Timestamp(ventana_fechas[idx_max]).normalize()
+        else:
+            max_fecha = pd.NaT
         salida.append({
             "SRP_uso_dia_millones": float(valores_k[ultimo_idx]),
             "SRP_prom_4s_millones": float(ventana.mean()) if len(ventana) else float("nan"),
             "SRP_max_4s_millones": float(ventana.max()) if len(ventana) else float("nan"),
+            "SRP_max_4s_fecha": max_fecha,
         })
+    return salida
+
+
+def _transmision_activos_todos(
+    versiones: dict[str, pd.DataFrame],
+    cortes: list[pd.Timestamp],
+    zona: ZoneInfo,
+    factor_activos: float = 1000.0,
+) -> list[float]:
+    """Razón alternativa alineada al mismo miércoles del H.8 (contexto).
+
+    Para cada corte toma la última observación conocida de activos bancarios
+    (H.8) y la reserva del H.4.1 de esa misma fecha, conocida al corte.
+    No se rellena: si falta la reserva de esa fecha, el valor es NaN.
+    """
+    activos = versiones["TLAACBW027SBOG"]
+    reservas = versiones["WRBWFRBL"]
+    salida: list[float] = []
+    for corte in cortes:
+        res_act = fred.as_of(activos, corte, zona)
+        if pd.isna(res_act["observation_date"]) or pd.isna(res_act["value"]):
+            salida.append(float("nan"))
+            continue
+        fecha_act = pd.Timestamp(res_act["observation_date"])
+        candidatas = reservas[
+            (reservas["observation_date"] == fecha_act) & (reservas["known_at"] <= corte)
+        ]
+        if candidatas.empty:
+            salida.append(float("nan"))
+            continue
+        reserva = float(candidatas.sort_values("realtime_start").iloc[-1]["value"])
+        activos_millones = float(res_act["value"]) * float(factor_activos)
+        salida.append(reserva / activos_millones if activos_millones else float("nan"))
     return salida
 
 
@@ -243,6 +359,13 @@ def construir_panel(catalogo: dict | None = None, fuentes: dict | None = None) -
         crudos = fred.valores_as_of(versiones[codigo], cortes, zona)
         valores_fred[columna] = [v * factor if pd.notna(v) else float("nan") for v in crudos]
 
+    factor_rrp = float(catalogo["series"]["RRPONTSYD"].get("factor_a_millones", 1.0))
+    fuente = [resolver_fuente(versiones, corte, zona, factor_rrp=factor_rrp) for corte in cortes]
+
+    factor_activos = float(catalogo["series"]["TLAACBW027SBOG"].get("factor_a_millones", 1.0))
+    transmision_activos = _transmision_activos_todos(
+        versiones, cortes, zona, factor_activos=factor_activos
+    )
     spreads = _spreads_semanales_todos(versiones, cortes)
     srp = _srp_todos(srp_diario, fechas, cortes)
     volumen_sofr = _volumen_sofr_todos(sofr_nyfed, cortes)
@@ -252,6 +375,11 @@ def construir_panel(catalogo: dict | None = None, fuentes: dict | None = None) -
         registro: dict[str, float] = {}
         for columna in PANEL_COLUMN.values():
             registro[columna] = valores_fred[columna][i]
+        ref = fuente[i]
+        registro["WALCL"] = ref["valores"]["WALCL"]
+        registro["RESERVAS"] = ref["valores"]["WRBWFRBL"]
+        registro["TGA"] = ref["valores"]["WDTGAL"]
+        registro["RRP"] = ref["valores"]["RRPONTSYD"]
 
         fila_cot = cftc.as_of_cot(cot, corte, zona)
         if pd.isna(fila_cot["observation_date"]):
@@ -265,13 +393,14 @@ def construir_panel(catalogo: dict | None = None, fuentes: dict | None = None) -
 
         registro.update(spreads[i])
         registro.update(srp[i])
+        registro["Transmision_activos"] = transmision_activos[i]
         registro["SOFR_volumen_billones_usd"] = volumen_sofr[i]
         filas.append(registro)
 
     panel = pd.DataFrame(filas, index=pd.Index(fechas, name="cutoff_date"))
 
     panel["Liquidez_neta"] = panel["WALCL"] - panel["RRP"] - panel["TGA"]
-    panel["Transmision"] = panel["WRESBAL"] / panel["Liquidez_neta"].replace(0, np.nan)
+    panel["Transmision"] = panel["RESERVAS"] / panel["Liquidez_neta"].replace(0, np.nan)
     panel["Curva_10Y2Y"] = panel["DGS10"] - panel["DGS2"]
     panel["SOFR_IORB_bp"] = (panel["SOFR"] - panel["IORB"]) * 100.0
     panel["EFFR_IORB_bp"] = (panel["EFFR"] - panel["IORB"]) * 100.0

@@ -6,8 +6,9 @@ Reglas (heredadas como lecciones, reimplementadas limpias):
 - La polaridad se aplica en un solo lugar: alto_malo invierte el percentil.
 - El peor indicador del eslabón manda (skipna=False: si falta una pieza del
   eslabón, el eslabón no se da por bueno).
-- El percentil histórico del eslabón es el rango del peor indicador dentro de
-  una ventana móvil de 5 años (mínimo 2.5 años de datos válidos).
+- La salud del eslabón es la salud propia del peor indicador (base); la doble
+  capa histórica (rango móvil del peor indicador, 5 años, mínimo 2.5) queda
+  como variante de sensibilidad en config/diagnostico.yml.
 - El estado global es el peor eslabón (regla anti-escondite); no hay promedio.
 - El semáforo no puede estar verde si algún eslabón está en atención o peor.
 - La vulnerabilidad se calcula aparte y nunca se convierte en puntaje.
@@ -44,7 +45,7 @@ CLAVES_REGLAS = (
     "semanas_tendencia",
     "umbral_tendencia",
     "cortes_estado",
-    "semaforo",
+    "estado_global",
     "china",
     "vulnerabilidad",
 )
@@ -70,11 +71,39 @@ def validar_reglas(reglas: dict) -> None:
             raise RuntimeError(f"Reglas: falta corte '{clave}'")
     if not (cortes["sano"] > cortes["atencion"] > cortes["estres"] > 0):
         raise RuntimeError("Reglas: cortes de estado invalidos o fuera de orden")
-    for clave in ("roja_si_minimo_menor_que", "amarilla_si_minimo_menor_que"):
-        if clave not in reglas["semaforo"]:
-            raise RuntimeError(f"Reglas: falta semaforo.{clave}")
-    if reglas["semaforo"]["roja_si_minimo_menor_que"] >= reglas["semaforo"]["amarilla_si_minimo_menor_que"]:
-        raise RuntimeError("Reglas: umbral rojo debe ser menor que el amarillo")
+    eg = reglas["estado_global"]
+    if not isinstance(eg, dict):
+        raise RuntimeError("Reglas: falta el mapa 'estado_global'")
+    for clave in ("indice", "minimo_semanas", "cortes_estado_global", "frecuencias_objetivo", "tope_luz"):
+        if clave not in eg:
+            raise RuntimeError(f"Reglas: falta estado_global.{clave}")
+    if eg["indice"] not in {"media_eslabones", "mediana_eslabones"}:
+        raise RuntimeError("Reglas: estado_global.indice invalido")
+    tope = eg["tope_luz"].get("no_verde_si_eslabon_estado")
+    if tope not in {"CRISIS", "CRISIS_ESTRES", "NINGUNO"}:
+        raise RuntimeError("Reglas: estado_global.tope_luz.no_verde_si_eslabon_estado invalido")
+    if int(eg["minimo_semanas"]) < 1:
+        raise RuntimeError("Reglas: estado_global.minimo_semanas invalido")
+    cg = eg["cortes_estado_global"]
+    for clave in ("sano", "atencion", "estres"):
+        if clave not in cg:
+            raise RuntimeError(f"Reglas: falta corte global '{clave}'")
+    if not (1 >= cg["sano"] > cg["atencion"] > cg["estres"] > 0):
+        raise RuntimeError("Reglas: cortes de estado global invalidos o fuera de orden")
+    fg = eg["frecuencias_objetivo"]
+    for clave in ("crisis", "estres", "atencion", "sano"):
+        if clave not in fg:
+            raise RuntimeError(f"Reglas: falta frecuencia objetivo '{clave}'")
+    if any(float(fg[k]) < 0 for k in fg):
+        raise RuntimeError("Reglas: frecuencias objetivo negativas")
+    if abs(sum(float(fg[k]) for k in fg) - 1.0) > 1e-6:
+        raise RuntimeError("Reglas: frecuencias objetivo deben sumar 1")
+    if (
+        abs(float(cg["estres"]) - float(fg["crisis"])) > 1e-6
+        or abs(float(cg["atencion"]) - (float(fg["crisis"]) + float(fg["estres"]))) > 1e-6
+        or abs(float(cg["sano"]) - (float(fg["crisis"]) + float(fg["estres"]) + float(fg["atencion"]))) > 1e-6
+    ):
+        raise RuntimeError("Reglas: cortes globales no coinciden con frecuencias objetivo")
     if reglas["agregacion_eslabon"] not in {"peor", "dos_peores"}:
         raise RuntimeError("Reglas: agregacion_eslabon invalida")
     if reglas["estado_eslabon_modo"] not in {"percentil_historico", "salud_directa"}:
@@ -124,10 +153,9 @@ def percentil_propio(valores: pd.Series, minimo_semanas: int) -> tuple[pd.Series
     return percentil, False
 
 
-def pct_a_estado(pct: float, reglas: dict) -> str | float:
+def pct_a_estado_cortes(pct: float, cortes: dict) -> str | float:
     if pd.isna(pct):
         return np.nan
-    cortes = reglas["cortes_estado"]
     if pct < cortes["estres"]:
         return "CRISIS"
     if pct < cortes["atencion"]:
@@ -135,6 +163,10 @@ def pct_a_estado(pct: float, reglas: dict) -> str | float:
     if pct < cortes["sano"]:
         return "ATENCION"
     return "SANO"
+
+
+def pct_a_estado(pct: float, reglas: dict) -> str | float:
+    return pct_a_estado_cortes(pct, reglas["cortes_estado"])
 
 
 def orden_estado(estado: str) -> int:
@@ -258,30 +290,41 @@ def calcular_diagnostico(
     columnas_links = [f"{eslabon}_pct" for eslabon in ESLABONES_PUNTUAN]
     pcts_links = diag[columnas_links]
     todos_validos = pcts_links.notna().all(axis=1)
-    pct_global = pcts_links.min(axis=1, skipna=False)
-    diag["pct_global"] = pct_global.where(todos_validos)
-    diag["estado_global"] = diag["pct_global"].apply(lambda x: pct_a_estado(x, reglas))
     debil = pcts_links[todos_validos].idxmin(axis=1, skipna=False).reindex(pcts_links.index)
     diag["eslabon_debil"] = debil.where(todos_validos).str.replace("_pct", "", regex=False)
+
+    # Estado global separado del "peor indicador": índice de salud de los 5 eslabones
+    # y percentil calibrado PIT (expandente, mínimo configurado) con frecuencias objetivo.
+    eg = reglas["estado_global"]
+    peor_salud = diag[[f"{eslabon}_peor_salud" for eslabon in ESLABONES_PUNTUAN]]
+    validos_indice = peor_salud.notna().all(axis=1)
+    if eg["indice"] == "media_eslabones":
+        indice = peor_salud.mean(axis=1, skipna=False)
+    else:
+        indice = peor_salud.median(axis=1, skipna=False)
+    diag["indice_global"] = indice.where(validos_indice)
+    minimo_global = int(eg["minimo_semanas"])
+    pct_global = diag["indice_global"].expanding(min_periods=minimo_global).rank(pct=True)
+    diag["pct_global"] = pct_global
+    cortes_global = eg["cortes_estado_global"]
+    diag["estado_global"] = pct_global.apply(lambda x: pct_a_estado_cortes(x, cortes_global))
     diag["tendencia_global"] = clasificar_tendencia(
         diag["pct_global"].diff(int(reglas["semanas_tendencia"])),
         float(reglas["umbral_tendencia"]),
     )
 
-    cualquier_alerta = diag[[f"{e}_estado" for e in ESLABONES_PUNTUAN]].isin(
-        ["ATENCION", "ESTRES", "CRISIS"]
-    ).any(axis=1)
-    cfg_sem = reglas["semaforo"]
-    roja = (diag["pct_global"] < float(cfg_sem["roja_si_minimo_menor_que"])) | diag["estado_global"].isin(
-        ["ESTRES", "CRISIS"]
-    )
-    amarilla = (
-        (diag["pct_global"] < float(cfg_sem["amarilla_si_minimo_menor_que"]))
-        | diag["estado_global"].eq("ATENCION")
-        | cualquier_alerta
-    )
+    # Luz derivada del estado global calibrado + tope anti-escondite.
+    roja = diag["estado_global"].isin(["ESTRES", "CRISIS"])
+    amarilla = diag["estado_global"].eq("ATENCION")
     luz = np.select([roja, amarilla], ["ROJA", "AMARILLA"], default="VERDE")
-    diag["luz"] = pd.Series(luz, index=diag.index).where(diag["estado_global"].notna())
+    luz = pd.Series(luz, index=diag.index).where(diag["estado_global"].notna())
+    tope = reglas["estado_global"]["tope_luz"].get("no_verde_si_eslabon_estado", "NINGUNO")
+    if tope != "NINGUNO":
+        estados_eslabones = diag[[f"{e}_estado" for e in ESLABONES_PUNTUAN]]
+        congelados = ["CRISIS"] if tope == "CRISIS" else ["CRISIS", "ESTRES"]
+        alerta = estados_eslabones.isin(congelados).any(axis=1)
+        luz = luz.mask((luz == "VERDE") & alerta, "AMARILLA")
+    diag["luz"] = luz
 
     diag["semanas_global_en_estado"] = _contar_rachas(diag["estado_global"])
     diag["semanas_eslabon_debil"] = _contar_rachas(diag["eslabon_debil"])
@@ -311,8 +354,9 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
     fecha = panel.index[-1]
     fila = panel.iloc[-1]
     requeridas = (
-        "RRP", "TGA", "WRESBAL", "DFF",
+        "RRP", "TGA", "RESERVAS", "DFF",
         "SOFR_IORB_bp_sem_prom", "SRP_prom_4s_millones",
+        "SRP_uso_dia_millones", "SRP_max_4s_millones", "SRP_max_4s_fecha",
     )
     faltantes = [col for col in requeridas if col not in panel.columns or pd.isna(fila[col])]
     if faltantes:
@@ -327,7 +371,7 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
     bajo = bool(pd.notna(rrp_pct_max) and rrp_pct_max < float(cfg["rrp_bajo_pct_max"]))
 
     tga_4s = panel["TGA"].diff(4).iloc[-1]
-    reservas_4s = panel["WRESBAL"].diff(4).iloc[-1]
+    reservas_4s = panel["RESERVAS"].diff(4).iloc[-1]
     drenaje_tga_reservas = bool(
         pd.notna(tga_4s) and pd.notna(reservas_4s) and tga_4s > 0 and reservas_4s < 0
     )
@@ -345,6 +389,12 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
     srp = panel["SRP_prom_4s_millones"].astype(float)
     srp_actual = srp.iloc[-1]
     srp_hace_4s = srp.shift(4).iloc[-1]
+    srp_uso_dia = float(fila["SRP_uso_dia_millones"])
+    srp_max = float(fila["SRP_max_4s_millones"])
+    srp_max_fecha = fila["SRP_max_4s_fecha"]
+    srp_max_fecha_txt = (
+        str(pd.Timestamp(srp_max_fecha).date()) if pd.notna(srp_max_fecha) else "sin dato"
+    )
     srp_creciente = bool(
         pd.notna(srp_actual) and pd.notna(srp_hace_4s) and srp_actual > 0 and srp_actual > srp_hace_4s
     )
@@ -372,7 +422,8 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
     if srp_creciente:
         activas.append(
             f"Uso del SRP creciendo: promedio 4s {float(srp_actual):,.1f} M USD "
-            f"vs {float(srp_hace_4s):,.1f} M USD hace 4 semanas."
+            f"vs {float(srp_hace_4s):,.1f} M USD hace 4 semanas (último día {srp_uso_dia:,.0f} M USD; "
+            f"pico diario en las últimas 4 semanas {srp_max:,.0f} M USD el {srp_max_fecha_txt})."
         )
     if presion_alta:
         activas.append(
@@ -395,6 +446,9 @@ def evaluar_vulnerabilidad(panel: pd.DataFrame, reglas: dict | None = None) -> d
         "presion_fondeo_alta": presion_alta,
         "srp_prom_4s_millones": float(srp_actual) if pd.notna(srp_actual) else float("nan"),
         "srp_hace_4s_millones": float(srp_hace_4s) if pd.notna(srp_hace_4s) else float("nan"),
+        "srp_uso_dia_millones": srp_uso_dia,
+        "srp_max_4s_millones": srp_max,
+        "srp_max_4s_fecha": srp_max_fecha_txt,
         "srp_creciente": srp_creciente,
         "uso_srp_o_presion_alta": uso_srp_o_presion_alta,
         "activas": activas,

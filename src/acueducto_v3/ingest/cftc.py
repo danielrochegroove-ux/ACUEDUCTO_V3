@@ -1,8 +1,13 @@
 """Ingesta del COT de la CFTC: Traders in Financial Futures (solo futuros),
 contrato S&P 500 Consolidated.
 
-Observado martes; publicado viernes 3:30 PM ET. Se conoce a esa hora; no se usa
-antes. Crudo inmutable con metadata y hash. Sin rellenos de semanas.
+Calendario de conocimiento (hora de Nueva York):
+- Histórico: observado martes, publicado viernes 15:30 ET.
+- Desde 2026-12-14 la CFTC publica dos veces por semana: datos observados el
+  lunes se conocen el miércoles 15:30 ET; datos observados el miércoles se
+  conocen el viernes 15:30 ET. Fechas atípicas permitidas solo en días hábiles.
+Nunca se usa un dato antes de su hora. Crudo inmutable con metadata y hash.
+Sin rellenos de semanas.
 """
 from __future__ import annotations
 
@@ -76,16 +81,24 @@ def parsear_cot(payload: Any, cfg: dict, fuentes: dict) -> pd.DataFrame:
     if frame["observation_date"].duplicated().any():
         raise RuntimeError("COT: fechas de observacion duplicadas")
 
-    # La CFTC suele observar los martes, pero en semanas de feriado o retrasos
-    # puede publicar con fecha lunes/miercoles. Contrato: solo dias habiles;
-    # la fecha de conocimiento se fija al viernes siguiente a las 15:30 ET.
+    # Solo días hábiles. Desde publicacion_doble_desde, un dato observado el
+    # lunes se conoce el miércoles siguiente (+2 días) a la hora_de_conocido;
+    # el resto (martes histórico, miércoles nuevo, fechas atípicas de feriado)
+    # se conoce el viernes siguiente a las 15:30 ET.
     if (frame["observation_date"].dt.dayofweek >= 5).any():
         raise RuntimeError("COT: hay observaciones en fin de semana")
 
     frame = frame.sort_values("observation_date").reset_index(drop=True)
     zona = _zona(fuentes)
+    inicio_doble = pd.Timestamp(cfg.get("publicacion_doble_desde", "2100-01-01"))
+
+    def _fecha_conocido(fecha: pd.Timestamp) -> pd.Timestamp:
+        if fecha >= inicio_doble and fecha.dayofweek == 0:
+            return fecha + pd.Timedelta(days=2)  # lunes -> miércoles
+        return siguiente_viernes(fecha)
+
     frame["known_at"] = [
-        timestamp_conocido(siguiente_viernes(fecha), cfg["hora_conocido"], zona)
+        timestamp_conocido(_fecha_conocido(fecha), cfg["hora_conocido"], zona)
         for fecha in frame["observation_date"]
     ]
     return frame

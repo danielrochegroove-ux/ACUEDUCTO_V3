@@ -34,8 +34,12 @@ fuentes:
     unidades: contratos
     eslabon: MERCADOS
     inicio_calibracion: "2021-01-01"
-    dia_observacion: martes
+    dia_observacion: "martes (hasta 2026-12-11); lunes y miercoles (desde 2026-12-14)"
     hora_conocido: "15:30"
+    # La CFTC pasó a dos publicaciones semanales: datos del lunes se conocen el
+    # miércoles 15:30 ET; datos del miércoles, el viernes 15:30 ET (los martes
+    # históricos siguen conociéndose el viernes 15:30 ET).
+    publicacion_doble_desde: "2026-12-14"
     mercado: "S&P 500 Consolidated"
     filtro_mercado: "upper(market_and_exchange_names) like 'S&P 500 CONSOLIDATED%'"
     campos:

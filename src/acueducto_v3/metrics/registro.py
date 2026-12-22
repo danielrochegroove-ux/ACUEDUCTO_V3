@@ -36,7 +36,7 @@ class Metrica:
 
 
 def _corr_reservas_prestamos(panel: pd.DataFrame) -> pd.Series:
-    reservas = panel["WRESBAL"].diff(4)
+    reservas = panel["RESERVAS"].diff(4)
     prestamos = panel["TOTLL"].diff(4)
     return reservas.rolling(52, min_periods=52).corr(prestamos)
 
@@ -46,39 +46,41 @@ METRICAS: tuple[Metrica, ...] = (
     Metrica(
         "FUENTE_liquidez_4s",
         "FUENTE",
-        "Salida de liquidez neta (4 semanas)",
+        "Cambio de liquidez neta (4 semanas)",
         "Cambio en 4 semanas de la liquidez neta (WALCL - RRP - TGA), en millones de USD. "
-        "Si baja, el tanque se vacía.",
+        "WALCL, TGA y reservas son del mismo miércoles del H.4.1 y el ON RRP es de ese "
+        "mismo miércoles. Si baja, el tanque se vacía.",
         "Liquidez_neta.diff(4)",
         "bajo_malo",
         True,
         lambda p: p["Liquidez_neta"].diff(4),
-        series=("WALCL", "RRPONTSYD", "WTREGEN"),
+        series=("WALCL", "RRPONTSYD", "WDTGAL"),
         unidad="millones_usd",
     ),
     Metrica(
         "FUENTE_transmision",
         "FUENTE",
         "Llegada a reservas bancarias",
-        "Reservas bancarias divididas por liquidez neta (WRESBAL / (WALCL - RRP - TGA)).",
-        "WRESBAL / Liquidez_neta",
+        "Reservas bancarias (nivel del miércoles) divididas por liquidez neta "
+        "(WRBWFRBL / (WALCL - RRP - TGA)).",
+        "RESERVAS / Liquidez_neta",
         "bajo_malo",
         True,
-        lambda p: p["WRESBAL"] / p["Liquidez_neta"].replace(0, np.nan),
-        series=("WRESBAL", "WALCL", "RRPONTSYD", "WTREGEN"),
+        lambda p: p["RESERVAS"] / p["Liquidez_neta"].replace(0, np.nan),
+        series=("WRBWFRBL", "WALCL", "RRPONTSYD", "WDTGAL"),
         unidad="razon",
     ),
     Metrica(
         "FUENTE_tga_4s",
         "FUENTE",
         "Drenaje del Tesoro (TGA, 4 semanas)",
-        "Cambio en 4 semanas de la cuenta del Tesoro (TGA), en millones de USD. "
-        "Si sube, chupa reservas.",
+        "Cambio en 4 semanas de la cuenta del Tesoro (TGA, nivel del miércoles), en "
+        "millones de USD. Si sube, chupa reservas.",
         "TGA.diff(4)",
         "alto_malo",
         True,
         lambda p: p["TGA"].diff(4),
-        series=("WTREGEN",),
+        series=("WDTGAL",),
         unidad="millones_usd",
     ),
     # ---------- FONDEO (plomería fina / presión overnight) ----------
@@ -194,16 +196,16 @@ METRICAS: tuple[Metrica, ...] = (
         "BANCOS",
         "Sincronía reservas-préstamos (52 semanas)",
         "Correlación móvil de 52 semanas entre el cambio en 4 semanas de reservas "
-        "(WRESBAL) y el cambio en 4 semanas de préstamos bancarios (TOTLL).",
-        "rolling_corr(WRESBAL.diff(4), TOTLL.diff(4), 52)",
+        "(WRBWFRBL, nivel del miércoles) y el cambio en 4 semanas de préstamos bancarios (TOTLL).",
+        "rolling_corr(RESERVAS.diff(4), TOTLL.diff(4), 52)",
         "bajo_malo",
         True,
         _corr_reservas_prestamos,
-        series=("WRESBAL", "TOTLL"),
+        series=("WRBWFRBL", "TOTLL"),
         unidad="indice",
     ),
     Metrica(
-        "BANCOS_dessincronia_8s",
+        "BANCOS_desincronia_8s",
         "BANCOS",
         "Desincronización reservas-préstamos (8 semanas)",
         "Caída de la sincronía reservas-préstamos en 8 semanas: correlación de hace "
@@ -212,7 +214,7 @@ METRICAS: tuple[Metrica, ...] = (
         "alto_malo",
         True,
         lambda p: _corr_reservas_prestamos(p).shift(8) - _corr_reservas_prestamos(p),
-        series=("WRESBAL", "TOTLL"),
+        series=("WRBWFRBL", "TOTLL"),
         unidad="indice",
     ),
     Metrica(

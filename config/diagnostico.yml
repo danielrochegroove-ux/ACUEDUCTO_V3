@@ -7,19 +7,16 @@ version: 1
 # alternativa para sensibilidad: "dos_peores" = promedio de los dos peores.
 agregacion_eslabon: peor
 
-# Estado del eslabón: "percentil_historico" = rango móvil del peor indicador
-# (base, doble capa); alternativa de sensibilidad: "salud_directa" = usar
-# directamente la salud del peor indicador (sin segunda capa).
-estado_eslabon_modo: percentil_historico
+# Estado del eslabón: "salud_directa" = la salud del peor indicador manda
+# directamente (base, coherente con "el peor manda"); alternativa histórica de
+# sensibilidad: "percentil_historico" = doble capa (rango móvil del peor indicador).
+estado_eslabon_modo: salud_directa
 
 # Percentil propio de cada indicador: ventana expandente, mínimo 1.5 años (78 semanas).
-# Convención para que quepan dos capas (indicador + eslabón con mínimo de 2.5 años)
-# dentro de los 5 años de calibración desde 2021. El percentil histórico del
-# eslabón conserva el mínimo de 2.5 años (130 semanas).
 ventana_minima_indicador_semanas: 78
 
-# Percentil histórico del eslabón: ventana móvil de 5 años, mínimo 2.5 años
-# de observaciones válidas del peor indicador.
+# Parámetros de la doble capa histórica (solo se usan si estado_eslabon_modo = percentil_historico;
+# se conservan para la variante de sensibilidad).
 ventana_estado_semanas: 260
 minimo_estado_semanas: 130
 
@@ -27,16 +24,35 @@ minimo_estado_semanas: 130
 semanas_tendencia: 12
 umbral_tendencia: 0.10
 
-# Cortes de estado (percentil de salud; mayor = mejor).
+# Cortes de estado del eslabón (percentil de salud del peor indicador; mayor = mejor).
 cortes_estado:
   sano: 0.40
   atencion: 0.25
   estres: 0.10
 
-# Semáforo anti-escondite.
-semaforo:
-  roja_si_minimo_menor_que: 0.20
-  amarilla_si_minimo_menor_que: 0.55
+# Estado global separado del "peor indicador":
+# - índice = promedio (o mediana, para sensibilidad) de la salud de los 5 eslabones;
+# - percentil calibrado = rango PIT expandente del índice (mínimo 52 semanas);
+# - frecuencias objetivo definidas ANTES de probar (se validan: suma 1 y cortes
+#   acumulados coherentes): CRISIS 10%, ESTRES 15%, ATENCION 25%, SANO 50%.
+# La luz se deriva del estado global: ROJA=ESTRES/CRISIS, AMARILLA=ATENCION,
+# VERDE=SANO. El peor indicador y las piezas rotas se siguen mostrando aparte.
+estado_global:
+  indice: media_eslabones
+  minimo_semanas: 52
+  cortes_estado_global:
+    sano: 0.50
+    atencion: 0.25
+    estres: 0.10
+  frecuencias_objetivo:
+    crisis: 0.10
+    estres: 0.15
+    atencion: 0.25
+    sano: 0.50
+  # Tope anti-escondite: si el estado global da VERDE pero algún eslabón está
+  # en CRISIS, la luz baja a AMARILLA. Valores admitidos: CRISIS, CRISIS_ESTRES, NINGUNO.
+  tope_luz:
+    no_verde_si_eslabon_estado: CRISIS
 
 # Satélite China (percentil de salud del satélite).
 china:

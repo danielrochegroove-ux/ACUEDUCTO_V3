@@ -49,16 +49,16 @@ def variantes_sensibilidad(reglas_base: dict) -> list[dict]:
             {"ventana_minima_indicador_semanas": 130},
         ),
         _variante(
-            "estado_min_104",
-            "Percentil del eslabón con mínimo 2 años (104 semanas válidas)",
+            "doble_capa_min_104",
+            "Doble capa histórica con mínimo 2 años (104 semanas válidas) en el eslabón",
             reglas_base,
-            {"minimo_estado_semanas": 104},
+            {"estado_eslabon_modo": "percentil_historico", "minimo_estado_semanas": 104},
         ),
         _variante(
-            "ventana_estado_156",
-            "Percentil del eslabón sobre ventana móvil de 3 años (156 semanas)",
+            "doble_capa_ventana_156",
+            "Doble capa histórica sobre ventana móvil de 3 años (156 semanas)",
             reglas_base,
-            {"ventana_estado_semanas": 156},
+            {"estado_eslabon_modo": "percentil_historico", "ventana_estado_semanas": 156},
         ),
         _variante(
             "cortes_permisivos",
@@ -73,16 +73,22 @@ def variantes_sensibilidad(reglas_base: dict) -> list[dict]:
             {"cortes_estado": {"sano": 0.45, "atencion": 0.28, "estres": 0.12}},
         ),
         _variante(
-            "semaforo_permisivo",
-            "Semáforo más permisivo: roja si mínimo <0.15; amarilla si <0.45",
+            "global_indice_mediana",
+            "Índice global = mediana de salud de los 5 eslabones (base: media)",
             reglas_base,
-            {"semaforo": {"roja_si_minimo_menor_que": 0.15, "amarilla_si_minimo_menor_que": 0.45}},
+            {"estado_global.indice": "mediana_eslabones"},
         ),
         _variante(
-            "semaforo_exigente",
-            "Semáforo más estricto: roja si mínimo <0.25; amarilla si <0.65",
+            "global_min_78",
+            "Percentil calibrado del índice global con mínimo 78 semanas (base: 52)",
             reglas_base,
-            {"semaforo": {"roja_si_minimo_menor_que": 0.25, "amarilla_si_minimo_menor_que": 0.65}},
+            {"estado_global.minimo_semanas": 78},
+        ),
+        _variante(
+            "global_min_104",
+            "Percentil calibrado del índice global con mínimo 104 semanas (base: 52)",
+            reglas_base,
+            {"estado_global.minimo_semanas": 104},
         ),
         _variante(
             "agregacion_dos_peores",
@@ -91,10 +97,10 @@ def variantes_sensibilidad(reglas_base: dict) -> list[dict]:
             {"agregacion_eslabon": "dos_peores"},
         ),
         _variante(
-            "salud_directa",
-            "Sin segunda capa: el estado del eslabón usa directo la salud del peor indicador",
+            "doble_capa",
+            "Doble capa histórica (convención anterior): salud del peor indicador + percentil histórico móvil del eslabón",
             reglas_base,
-            {"estado_eslabon_modo": "salud_directa"},
+            {"estado_eslabon_modo": "percentil_historico"},
         ),
     ]
 
@@ -147,6 +153,8 @@ def _comparar_variante(nombre: str, descripcion: str, reglas: dict, diag: pd.Dat
         "estado_ventana": int(reglas["ventana_estado_semanas"]),
         "agregacion": reglas["agregacion_eslabon"],
         "modo_estado": reglas["estado_eslabon_modo"],
+        "indice_global": reglas["estado_global"]["indice"],
+        "min_global": int(reglas["estado_global"]["minimo_semanas"]),
         "primer_global": (
             str(diag["pct_global"].first_valid_index().date())
             if diag["pct_global"].first_valid_index() is not None else None
@@ -166,9 +174,12 @@ def _comparar_variante(nombre: str, descripcion: str, reglas: dict, diag: pd.Dat
 
 
 def paradoja_fondeo(panel: pd.DataFrame, reglas: dict) -> dict:
-    """Numeros del contraste entre salud propia de FONDEO y su percentil de eslabon."""
+    """Contraste entre la regla base (salud directa) y la doble capa histórica."""
     indicadores, salud, degeneradas = diagnostico.evaluar_indicadores(panel, reglas)
     diag_base = diagnostico.calcular_diagnostico(panel, reglas)
+    reglas_doble = deepcopy(reglas)
+    reglas_doble["estado_eslabon_modo"] = "percentil_historico"
+    diag_doble = diagnostico.calcular_diagnostico(panel, reglas_doble)
     metricas = registro.metricas_que_puntuan("FONDEO")
     filas = []
     for metrica in metricas:
@@ -186,10 +197,51 @@ def paradoja_fondeo(panel: pd.DataFrame, reglas: dict) -> dict:
         "peor_codigo_actual": diag_base["FONDEO_peor"].iloc[-1],
         "pct_eslabon_actual": float(diag_base["FONDEO_pct"].iloc[-1]),
         "estado_actual": diag_base["FONDEO_estado"].iloc[-1],
+        "pct_eslabon_doble": float(diag_doble["FONDEO_pct"].iloc[-1]),
+        "estado_doble": diag_doble["FONDEO_estado"].iloc[-1],
         "mediana_peor_salud_hist": float(peor_salud_fondeo.median()),
         "percentil10_peor_salud_hist": float(peor_salud_fondeo.quantile(0.10)),
         "degeneradas": degeneradas,
     }
+
+
+EPOCAS_FRECUENCIAS = [
+    ("2021-2022", "2021-01-01", "2022-12-31"),
+    ("2023-2024", "2023-01-01", "2024-12-31"),
+    ("2025-2026", "2025-01-01", "2026-12-31"),
+]
+
+
+def frecuencias_por_epoca(diag: pd.DataFrame, reglas: dict) -> pd.DataFrame:
+    estados = diag["estado_global"].dropna()
+    filas = []
+    for nombre, desde, hasta in EPOCAS_FRECUENCIAS + [("Total", "1900-01-01", "2999-12-31")]:
+        sub = estados[(estados.index >= pd.Timestamp(desde)) & (estados.index <= pd.Timestamp(hasta))]
+        n = int(len(sub))
+        if n == 0:
+            filas.append({"epoca": nombre, "n_semanas": "0", "CRISIS": "sin diagnostico",
+                          "ESTRES": "sin diagnostico", "ATENCION": "sin diagnostico",
+                          "SANO": "sin diagnostico"})
+        else:
+            conteo = sub.value_counts(normalize=True)
+            filas.append({
+                "epoca": nombre,
+                "n_semanas": str(n),
+                "CRISIS": f"{conteo.get('CRISIS', 0.0):.1%}",
+                "ESTRES": f"{conteo.get('ESTRES', 0.0):.1%}",
+                "ATENCION": f"{conteo.get('ATENCION', 0.0):.1%}",
+                "SANO": f"{conteo.get('SANO', 0.0):.1%}",
+            })
+    frec = reglas["estado_global"]["frecuencias_objetivo"]
+    filas.append({
+        "epoca": "Objetivo (pre-fijado)",
+        "n_semanas": "-",
+        "CRISIS": f"{float(frec['crisis']):.1%}",
+        "ESTRES": f"{float(frec['estres']):.1%}",
+        "ATENCION": f"{float(frec['atencion']):.1%}",
+        "SANO": f"{float(frec['sano']):.1%}",
+    })
+    return pd.DataFrame(filas)
 
 
 def analizar_sensibilidad(panel: pd.DataFrame, reglas_base: dict | None = None) -> dict:
@@ -209,7 +261,11 @@ def analizar_sensibilidad(panel: pd.DataFrame, reglas_base: dict | None = None) 
         )
     tabla = pd.DataFrame(filas)
     fondeo = paradoja_fondeo(panel, reglas_base)
-    return {"tabla": tabla, "fondeo": fondeo, "base_diag": base_diag, "reglas": reglas_base}
+    frecuencias = frecuencias_por_epoca(base_diag, reglas_base)
+    return {
+        "tabla": tabla, "fondeo": fondeo, "base_diag": base_diag,
+        "reglas": reglas_base, "frecuencias": frecuencias,
+    }
 
 
 def _md_tabla(tabla: pd.DataFrame) -> str:
@@ -248,13 +304,26 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
     cambian = tabla[
         (tabla["cambia_lectura_ultimo"] == True) & (tabla["sin_lectura_ultimo"] == False)  # noqa: E712
     ]["variante"].tolist()
+    base_estados = resultado["base_diag"]["estado_global"].dropna()
+    conteo_estados = base_estados.value_counts(normalize=True).to_dict() if len(base_estados) else {}
+    conteo_txt = ", ".join(
+        f"{estado} {conteo_estados.get(estado, 0.0):.0%}"
+        for estado in ("CRISIS", "ESTRES", "ATENCION", "SANO")
+    )
+    frec = resultado["reglas"]["estado_global"]["frecuencias_objetivo"]
+    frec_txt = ", ".join(
+        f"{estado.upper()} {float(frec[clave]):.0%}"
+        for estado, clave in (
+            ("CRISIS", "crisis"), ("ESTRES", "estres"), ("ATENCION", "atencion"), ("SANO", "sano")
+        )
+    )
     lineas = [
         "# Sensibilidad del diagnóstico — ACUEDUCTO v3",
         "",
         f"Generado: {generado_en}",
         "Comando reproducible: `PYTHONPATH=src python3 -m acueducto_v3.sensibilidad`",
         "",
-        "Prueba de robustez de las convenciones (umbrales, ventanas, agregación y doble capa).",
+        "Prueba de robustez de las convenciones (umbrales, ventanas, agregación, índice global y doble capa).",
         "No modifica el diagnóstico de producción; solo mide si la lectura cambia fácil.",
         "",
         "## Lectura base al último corte",
@@ -264,6 +333,15 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
         f"({base['pct_global_ultimo']:.1%}) | Eslabón más débil: **{base['debil_ultimo']}**",
         f"- Primer viernes con diagnóstico global válido: {base['primer_global']} "
         f"({int(base['n_global'])} semanas válidas)",
+        f"- Frecuencias objetivo global (definidas antes de probar): {frec_txt}. "
+        f"Realizadas en el histórico PIT: {conteo_txt}.",
+        "",
+        "## Frecuencias globales por época (control de calibración)",
+        "",
+        _md_tabla(resultado["frecuencias"]),
+        "",
+        "Las frecuencias objetivo se fijaron antes de probar (CRISIS 10%, ESTRES 15%, ATENCION 25%, SANO 50%);",
+        "las realizadas son el resultado PIT efectivo y no se re-calibraron después.",
         "",
         "## Tabla de variantes",
         "",
@@ -301,19 +379,20 @@ def generar_markdown(resultado: dict, generado_en: str | None = None) -> str:
             )
     lineas.extend([
         "",
-        "## Paradoja FONDEO (doble capa de percentiles)",
+        "## Paradoja FONDEO (doble capa de percentiles, variante histórica)",
         "",
         f"Al {fondeo['fecha']}, la salud propia de los indicadores de FONDEO es baja "
-        f"(el peor es `{fondeo['peor_codigo_actual']}` con salud {fondeo['peor_salud_actual']:.1%}), "
-        f"pero el percentil histórico del eslabón es {fondeo['pct_eslabon_actual']:.1%} "
-        f"({fondeo['estado_actual']}). Motivo: en la ventana móvil hubo peores saludes "
-        f"(mediana histórica del peor: {fondeo['mediana_peor_salud_hist']:.1%}; "
+        f"(el peor es `{fondeo['peor_codigo_actual']}` con salud {fondeo['peor_salud_actual']:.1%}). "
+        f"Con la regla base (salud directa) el eslabón queda en {fondeo['pct_eslabon_actual']:.1%} "
+        f"({fondeo['estado_actual']}); con la doble capa histórica habría quedado en "
+        f"{fondeo['pct_eslabon_doble']:.1%} ({fondeo['estado_doble']}). Motivo: en la ventana "
+        f"móvil hubo peores saludes (mediana histórica del peor: {fondeo['mediana_peor_salud_hist']:.1%}; "
         f"percentil 10: {fondeo['percentil10_peor_salud_hist']:.1%}).",
         "",
         _md_tabla(fondeo["metricas"]),
         "",
-        "La variante `salud_directa` muestra qué pasaría si se usara la salud del peor "
-        "indicador sin la segunda capa. Es una convención distinta, no un error de cálculo.",
+        "La variante `doble_capa` mantiene la convención anterior documentada para comparar; "
+        "la base usa la salud directa del peor indicador (coherente con “el peor manda”).",
         "",
     ])
     return "\n".join(lineas)

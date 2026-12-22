@@ -271,32 +271,27 @@ def conocido_de_metrica(metrica: registro.Metrica, cobertura_idx: pd.DataFrame) 
 
 def _motivo_luz(diag_fila: pd.Series, reglas: dict) -> str:
     luz = diag_fila["luz"]
-    cfg_sem = reglas["semaforo"]
-    umbral_roja = float(cfg_sem["roja_si_minimo_menor_que"])
-    umbral_amarilla = float(cfg_sem["amarilla_si_minimo_menor_que"])
     pct = float(diag_fila["pct_global"])
     estado = diag_fila["estado_global"]
     if luz == "ROJA":
-        if estado in {"ESTRES", "CRISIS"}:
-            return f"el peor eslabón está en {estado} y el mínimo de los cinco eslabones es {_fmt_pct(pct)}"
-        return f"el mínimo de los cinco eslabones ({_fmt_pct(pct)}) está por debajo de {_fmt_pct(umbral_roja)}"
+        return f"el estado global es {estado} (percentil calibrado {_fmt_pct(pct)} del índice global)"
     if luz == "AMARILLA":
-        razones = []
-        if pct < umbral_amarilla:
-            razones.append(f"el mínimo ({_fmt_pct(pct)}) está por debajo de {_fmt_pct(umbral_amarilla)}")
         if estado == "ATENCION":
-            razones.append("el estado global es ATENCION")
-        alertas = [
+            return f"el estado global es ATENCION (percentil calibrado {_fmt_pct(pct)} del índice global)"
+        tope = reglas["estado_global"]["tope_luz"].get("no_verde_si_eslabon_estado", "CRISIS")
+        congelados = {"CRISIS"} if tope == "CRISIS" else {"CRISIS", "ESTRES"}
+        peor = [
             f"{eslabon} ({diag_fila[f'{eslabon}_estado']})"
             for eslabon in registro.ESLABONES_PUNTUAN
-            if diag_fila[f"{eslabon}_estado"] in {"ATENCION", "ESTRES", "CRISIS"}
+            if diag_fila[f"{eslabon}_estado"] in congelados
         ]
-        if alertas:
-            razones.append("hay eslabones en alerta: " + ", ".join(alertas))
-        if not razones:
-            razones.append("se cumple la regla anti-escondite del semáforo")
-        return " y ".join(razones)
-    return f"ningún eslabón está en alerta y el mínimo es {_fmt_pct(pct)} (>= {_fmt_pct(umbral_amarilla)})"
+        if peor:
+            return (
+                f"el estado global es {estado} (percentil calibrado {_fmt_pct(pct)}), "
+                f"pero hay un eslabón en crisis: {', '.join(peor)}"
+            )
+        return f"el estado global es {estado} (percentil calibrado {_fmt_pct(pct)} del índice global)"
+    return f"el estado global es SANO (percentil calibrado {_fmt_pct(pct)} del índice global)"
 
 
 def construir_slots(
@@ -307,6 +302,7 @@ def construir_slots(
     reglas: dict,
     catalogo: dict,
     syllabus: dict,
+    cobertura: pd.DataFrame | None = None,
 ) -> dict[str, str]:
     if panel.empty or diag.empty:
         raise RuntimeError("Informe: panel o diagnostico vacio")
@@ -333,9 +329,9 @@ def construir_slots(
     valores = {m.codigo: float(indicadores[m.codigo].iloc[-1]) for m in registro.METRICAS}
     nombres = {m.codigo: m.nombre for m in registro.METRICAS}
     cortes = reglas["cortes_estado"]
-    cfg_sem = reglas["semaforo"]
-    umbral_salir_roja = max(float(cfg_sem["roja_si_minimo_menor_que"]), float(cortes["atencion"]))
-    umbral_verde = max(float(cortes["sano"]), float(cfg_sem["amarilla_si_minimo_menor_que"]))
+    cortes_g = reglas["estado_global"]["cortes_estado_global"]
+    umbral_salir_roja = float(cortes_g["atencion"])
+    umbral_verde = float(cortes_g["sano"])
 
     slots: dict[str, str] = {
         "fecha_corte": str(fecha.date()),
@@ -349,6 +345,7 @@ def construir_slots(
     debil = str(fila["eslabon_debil"])
     codigo_debil = str(fila[f"{debil}_peor"])
     slots["pieza_debil"] = f"{nombres[codigo_debil]} ({codigo_debil})"
+    slots["eslabon_debil_salud"] = _fmt_pct(fila[f"{debil}_peor_salud"])
     slots["global_tendencia"] = str(fila["tendencia_global"])
     semanas_global = int(fila["semanas_global_en_estado"])
     semanas_debil = int(fila["semanas_eslabon_debil"])
@@ -359,8 +356,7 @@ def construir_slots(
     slots["umbral_sano"] = f"{_fmt_pct(cortes['sano'])} ({float(cortes['sano']):.2f})"
     slots["umbral_atencion"] = f"{_fmt_pct(cortes['atencion'])} ({float(cortes['atencion']):.2f})"
     slots["umbral_estres"] = f"{_fmt_pct(cortes['estres'])} ({float(cortes['estres']):.2f})"
-    slots["umbral_roja"] = f"{_fmt_pct(cfg_sem['roja_si_minimo_menor_que'])} ({float(cfg_sem['roja_si_minimo_menor_que']):.2f})"
-    slots["umbral_amarilla"] = f"{_fmt_pct(cfg_sem['amarilla_si_minimo_menor_que'])} ({float(cfg_sem['amarilla_si_minimo_menor_que']):.2f})"
+    slots["umbral_estres_global"] = f"{_fmt_pct(cortes_g['estres'])} ({float(cortes_g['estres']):.2f})"
     slots["umbral_salir_roja"] = f"{_fmt_pct(umbral_salir_roja)} ({umbral_salir_roja:.2f})"
     slots["umbral_verde"] = f"{_fmt_pct(umbral_verde)} ({umbral_verde:.2f})"
     slots["motivo_luz"] = _motivo_luz(fila, reglas)
@@ -422,14 +418,14 @@ def construir_slots(
 
     slots.update({
         "walcl": _fmt_millones(fila_panel["WALCL"]),
-        "wresbal": _fmt_millones(fila_panel["WRESBAL"]),
+        "reservas": _fmt_millones(fila_panel["RESERVAS"]),
         "tga": _fmt_millones(fila_panel["TGA"]),
         "rrp": _fmt_millones(fila_panel["RRP"]),
         "liquidez_neta": _fmt_millones(fila_panel["Liquidez_neta"]),
         "liquidez_cambio_4s": _fmt_millones(panel["Liquidez_neta"].diff(4).iloc[-1], con_signo=True),
         "transmision": _fmt_pct(fila_panel["Transmision"]),
         "tga_cambio_4s": _fmt_millones(panel["TGA"].diff(4).iloc[-1], con_signo=True),
-        "reservas_cambio_4s": _fmt_millones(panel["WRESBAL"].diff(4).iloc[-1], con_signo=True),
+        "reservas_cambio_4s": _fmt_millones(panel["RESERVAS"].diff(4).iloc[-1], con_signo=True),
         "sofr": f"{float(fila_panel['SOFR']):.2f} %",
         "effr": f"{float(fila_panel['EFFR']):.2f} %",
         "iorb": f"{float(fila_panel['IORB']):.2f} %",
@@ -443,6 +439,10 @@ def construir_slots(
         "srp_uso_dia": _fmt_millones(fila_panel["SRP_uso_dia_millones"]),
         "srp_prom_4s": _fmt_millones(fila_panel["SRP_prom_4s_millones"]),
         "srp_max_4s": _fmt_millones(fila_panel["SRP_max_4s_millones"]),
+        "srp_max_4s_fecha": (
+            str(pd.Timestamp(fila_panel["SRP_max_4s_fecha"]).date())
+            if pd.notna(fila_panel["SRP_max_4s_fecha"]) else "sin dato"
+        ),
         "srp_hace_4s": _fmt_millones(panel["SRP_prom_4s_millones"].shift(4).iloc[-1]),
         "sofr_volumen": f"{float(fila_panel['SOFR_volumen_billones_usd']):,.0f} miles de millones USD",
         "dff": f"{float(fila_panel['DFF']):.2f} %",
@@ -453,7 +453,7 @@ def construir_slots(
         "totll_4s": _fmt_millones(panel["TOTLL"].diff(4).iloc[-1], con_signo=True),
         "sloos": f"{float(fila_panel['SLOOS']):.1f}%",
         "corr_52s": f"{valores['BANCOS_corr_52s']:.3f}",
-        "dessincronia_8s": f"{valores['BANCOS_dessincronia_8s']:+.3f}",
+        "desincronia_8s": f"{valores['BANCOS_desincronia_8s']:+.3f}",
         "nfci": f"{float(fila_panel['NFCI']):.3f}",
         "nfci_8s": f"{float(panel['NFCI'].diff(8).iloc[-1]):+.3f}",
         "vix": f"{float(fila_panel['VIX']):.2f}",
@@ -463,6 +463,8 @@ def construir_slots(
         "cot_am_net": f"{float(fila_panel['CO_AssetMgr_Net']):,.0f} contratos",
         "cn_reservas": _fmt_millones(fila_panel["CN_Reservas"]),
         "cn_reservas_52s": _fmt_millones(panel["CN_Reservas"].diff(52).iloc[-1], con_signo=True),
+        "cn_reservas_obs": "sin dato",
+        "cn_reservas_conocido": "sin dato",
         "cn_yuan": f"{float(fila_panel['CN_Yuan']):.4f} yuan/USD",
         "cn_yuan_26s": f"{float(panel['CN_Yuan'].diff(26).iloc[-1]):+.4f} yuan/USD",
         "cn_credito": f"{float(fila_panel['CN_CreditoPIB']):.1f}",
@@ -471,6 +473,34 @@ def construir_slots(
         "cn_inmob_52s": f"{float(panel['CN_Inmob'].diff(52).iloc[-1]):+.2f} puntos",
         "fondeo_peor_salud": _fmt_pct(fila["FONDEO_peor_salud"]),
     })
+    trans_actual = float(fila_panel["Transmision"])
+    trans_alt = float(fila_panel["Transmision_activos"])
+    salud_trans_actual = float(
+        panel["Transmision"].expanding(min_periods=78).rank(pct=True).iloc[-1]
+    )
+    salud_trans_alt = float(
+        panel["Transmision_activos"].expanding(min_periods=78).rank(pct=True).iloc[-1]
+    )
+    comunes = panel[["Transmision", "Transmision_activos"]].dropna()
+    corr_trans = (
+        float(comunes["Transmision"].corr(comunes["Transmision_activos"]))
+        if len(comunes) > 2 else float("nan")
+    )
+    slots.update({
+        "transmision_actual": f"{trans_actual:.3f}",
+        "transmision_actual_salud": _fmt_pct(salud_trans_actual),
+        "transmision_activos": f"{trans_alt:.3f}",
+        "transmision_activos_salud": _fmt_pct(salud_trans_alt),
+        "transmision_corr": f"{corr_trans:.3f}",
+    })
+    if cobertura is not None and not cobertura.empty:
+        cob = cobertura.set_index("serie")
+        for serie, prefijo in (("TRESEGCNM052N", "cn_reservas"),):
+            if serie in cob.index:
+                obs = pd.Timestamp(cob.loc[serie, "ultima_observacion"])
+                con = pd.Timestamp(cob.loc[serie, "conocido_en"])
+                slots[f"{prefijo}_obs"] = str(obs.date()) if pd.notna(obs) else "sin dato"
+                slots[f"{prefijo}_conocido"] = str(con.date()) if pd.notna(con) else "sin dato"
     return slots
 
 
@@ -502,6 +532,31 @@ def _fmt(texto: str, slots: dict[str, str], resaltador: Resaltador) -> str:
     return resaltador.aplicar(armado.strip())
 
 
+def _contar_ventanas_sin_solape(fechas: pd.DatetimeIndex, semanas: int = 4) -> int:
+    if len(fechas) == 0:
+        return 0
+    fechas = pd.DatetimeIndex(sorted(fechas))
+    conteo = 0
+    siguiente_permitida = None
+    for fecha in fechas:
+        if siguiente_permitida is None or fecha >= siguiente_permitida:
+            conteo += 1
+            siguiente_permitida = fecha + pd.Timedelta(weeks=semanas)
+    return conteo
+
+
+def _contar_episodios_rachas(fechas: pd.DatetimeIndex) -> int:
+    """Episodios reales: rachas de semanas consecutivas (corte semanal)."""
+    if len(fechas) == 0:
+        return 0
+    fechas = pd.DatetimeIndex(sorted(fechas))
+    conteo = 1
+    for anterior, actual in zip(fechas[:-1], fechas[1:]):
+        if (actual - anterior).days != 7:
+            conteo += 1
+    return conteo
+
+
 def _tabla_cuerpo(panel: pd.DataFrame, diag: pd.DataFrame, syllabus: dict) -> list[list[str]]:
     estado_actual = str(diag.iloc[-1]["estado_global"])
     liquidez = panel["Liquidez_neta"].astype(float)
@@ -513,20 +568,34 @@ def _tabla_cuerpo(panel: pd.DataFrame, diag: pd.DataFrame, syllabus: dict) -> li
             (epoca["nombre"], pd.Timestamp(epoca["desde"]), pd.Timestamp(epoca["hasta"]))
         )
     for nombre, desde, hasta in periodos:
+        en_rango = (diag.index >= desde) & (diag.index <= hasta)
+        con_diagnostico = en_rango & diag["estado_global"].notna()
+        if not con_diagnostico.any():
+            filas.append([nombre] + ["sin diagnóstico"] * 5)
+            continue
         mascara = (
-            diag["estado_global"].eq(estado_actual)
+            con_diagnostico
+            & diag["estado_global"].eq(estado_actual)
             & resultado.reindex(diag.index).notna()
-            & (diag.index >= desde)
-            & (diag.index <= hasta)
         )
         valores = resultado.reindex(diag.index)[mascara].astype(float)
         n = int(valores.notna().sum())
         if n == 0:
-            filas.append([nombre, "0", "sin casos", "sin casos"])
+            filas.append([nombre, "0", "0", "0", "sin casos", "sin casos"])
         else:
             mediana = float(valores.median())
             negativos = float((valores < 0).mean()) * 100.0
-            filas.append([nombre, str(n), _fmt_millones(mediana, con_signo=True), f"{negativos:.0f}%"])
+            fechas = pd.DatetimeIndex(diag.index[mascara])
+            episodios = _contar_episodios_rachas(fechas)
+            ventanas = _contar_ventanas_sin_solape(fechas)
+            filas.append([
+                nombre,
+                str(n),
+                str(episodios),
+                str(ventanas),
+                _fmt_millones(mediana, con_signo=True),
+                f"{negativos:.0f}%",
+            ])
     return filas
 
 
@@ -542,7 +611,7 @@ def construir_contenido(
     validar_syllabus_glosario(syllabus, glosario)
     indicadores, salud, _ = diagnostico.evaluar_indicadores(panel, reglas)
     vuln = diagnostico.evaluar_vulnerabilidad(panel, reglas)
-    slots = construir_slots(panel, diag, indicadores, vuln, reglas, catalogo, syllabus)
+    slots = construir_slots(panel, diag, indicadores, vuln, reglas, catalogo, syllabus, cobertura=cobertura)
     fecha = pd.Timestamp(diag.index[-1])
     semana = semana_ciclo(fecha, syllabus)
     leccion = leccion_por_id(syllabus, semana)
@@ -583,7 +652,7 @@ def construir_contenido(
                 )
             ),
             bloque_parrafo(
-                "Luz **{}** · Estado global **{}** ({} del mínimo de los cinco eslabones) · "
+                "Luz **{}** · Estado global **{}** (percentil calibrado {} del índice global) · "
                 "Eslabón más débil: **{}** · Pieza más débil: {}.".format(
                     slots["luz"], slots["estado_global"], slots["pct_global"],
                     slots["eslabon_debil"], slots["pieza_debil"],
@@ -749,24 +818,91 @@ def construir_contenido(
             {"tipo": "subtitulo", "texto": "Qué cambiaría la lectura"},
             bloque_parrafo(_fmt(syllabus["lectura_cambia"]["actual"], slots, resaltador)),
             bloque_parrafo(_fmt(syllabus["lectura_cambia"]["mejorar"], slots, resaltador)),
-            bloque_parrafo(_fmt(syllabus["lectura_cambia"]["empeorar"], slots, resaltador)),
+            bloque_parrafo(
+                _fmt(
+                    syllabus["lectura_cambia"][
+                        "empeorar_crisis" if slots["estado_global"] == "CRISIS" else "empeorar"
+                    ],
+                    slots,
+                    resaltador,
+                )
+            ),
             *bloque_vuln,
+            {"tipo": "subtitulo", "texto": "Prueba de transmisión (contexto)"},
+            bloque_parrafo(
+                _fmt(syllabus["diagnostico"]["transmision_prueba"], slots, resaltador)
+            ),
         ],
     })
 
     historia = syllabus["historia"]
     filas_historia = _tabla_cuerpo(panel, diag, syllabus)
+    fila_todas = filas_historia[0]
+    estado_actual = str(diag["estado_global"].iloc[-1])
+    liquidez_hist = panel["Liquidez_neta"].astype(float)
+    resultado_hist = (liquidez_hist.shift(-4) - liquidez_hist).reindex(diag.index)
+    diag_mask = diag["estado_global"].notna() & resultado_hist.notna()
+    base_vals = resultado_hist[diag_mask]
+    actual_mask = diag_mask & diag["estado_global"].eq(estado_actual)
+    n_actual = int(resultado_hist[actual_mask].notna().sum())
+    if str(fila_todas[1]).isdigit() and int(fila_todas[1]) > 0:
+        resumen_historia = (
+            f"Resultado histórico (todas las épocas): {fila_todas[1]} semanas con estado "
+            f"{estado_actual} y resultado posterior; mediana {fila_todas[4]}; "
+            f"{fila_todas[5]} de los cambios fueron negativos."
+        )
+    else:
+        resumen_historia = "No hay semanas con resultado histórico para el estado actual."
+    if len(base_vals):
+        racha_actual = int(diag["semanas_global_en_estado"].iloc[-1])
+        idx_racha = diag.index[-racha_actual:] if racha_actual > 0 else diag.index[:0]
+        aporte_racha = int(resultado_hist.reindex(idx_racha).notna().sum())
+        base_historia = (
+            f"Base de comparación (todas las semanas diagnosticadas): {len(base_vals)} semanas "
+            f"con resultado posterior; mediana {_fmt_millones(float(base_vals.median()), con_signo=True)}; "
+            f"{float((base_vals < 0).mean()) * 100:.0f}% de los cambios fueron negativos. "
+            f"La racha actual de {estado_actual} aporta {aporte_racha} de las {n_actual} semanas "
+            f"con resultado: la muestra es chica."
+        )
+    else:
+        base_historia = "No hay semanas diagnosticadas con resultado posterior."
+    frec_estados = diag["estado_global"].dropna().value_counts(normalize=True)
+    frec_obj = reglas["estado_global"]["frecuencias_objetivo"]
+    frec_historia = (
+        "Frecuencias realizadas en el histórico PIT ("
+        f"{int(diag['estado_global'].notna().sum())} semanas): "
+        + ", ".join(
+            f"{estado} {frec_estados.get(estado, 0.0):.1%}"
+            for estado in ("CRISIS", "ESTRES", "ATENCION", "SANO")
+        )
+        + " vs objetivo "
+        + ", ".join(
+            f"{estado} {float(frec_obj[clave]):.0%}"
+            for estado, clave in (
+                ("CRISIS", "crisis"), ("ESTRES", "estres"),
+                ("ATENCION", "atencion"), ("SANO", "sano"),
+            )
+        )
+        + ". Detalle por época en outputs/sensibilidad.md."
+    )
     secciones.append({
         "numero": 6,
         "titulo": TITULOS_SECCIONES[6],
         "bloques": [
             bloque_parrafo(_fmt(historia["situacion"], slots, resaltador)),
             bloque_parrafo(_fmt(historia["variable"], slots, resaltador)),
+            bloque_parrafo(resumen_historia),
+            bloque_parrafo(base_historia),
+            bloque_parrafo(frec_historia),
             {
                 "tipo": "tabla",
-                "encabezados": ["Época", "n (semanas)", "Mediana del cambio", "% negativos"],
+                "encabezados": [
+                    "Época", "n (semanas)", "Episodios (rachas)",
+                    "Ventanas 4s sin solape", "Mediana del cambio", "% negativos",
+                ],
                 "filas": filas_historia,
             },
+            bloque_parrafo(_fmt(historia["solapamiento"], slots, resaltador)),
             bloque_parrafo(_fmt(historia["aviso"], slots, resaltador)),
         ],
     })

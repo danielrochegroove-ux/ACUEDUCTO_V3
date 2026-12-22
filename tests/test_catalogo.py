@@ -6,9 +6,9 @@ from acueducto_v3.contracts.catalogo import CAMPOS_SERIE, cargar_catalogo, valid
 
 SERIES_ESPERADAS = {
     "SOFR", "EFFR", "IORB",
-    "WALCL", "WRESBAL", "WTREGEN", "RRPONTSYD",
+    "WALCL", "WRBWFRBL", "WDTGAL", "RRPONTSYD",
     "DFF", "DGS10", "DGS2",
-    "TOTLL", "DRTSCILM",
+    "TOTLL", "TLAACBW027SBOG", "DRTSCILM",
     "NFCI", "VIXCLS", "BAA10Y",
     "TRESEGCNM052N", "DEXCHUS", "QCNCAM770A", "QCNR628BIS",
 }

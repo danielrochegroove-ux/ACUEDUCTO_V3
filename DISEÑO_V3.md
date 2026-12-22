@@ -1,7 +1,7 @@
 # ACUEDUCTO v3 — Documento de diseño
 
-**Fecha:** 2026-12-20
-**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela, informe-clase, auditoría, web privada y .bat de activación; 2026-12-21). Web desplegada en Render (servicio v3) y v2 archivado en GitHub como solo lectura; copia local de v2 eliminada (backup ZIP conservado). Pendiente: validar fuente de cierre para destinos (D-04) y candidatos del backlog.
+**Fecha:** 2026-12-20 (actualizado 2026-12-22; reglas congeladas al 2026-12-22 tras revisión del asesor)
+**Estado:** núcleo implementado (datos PIT, panel, diagnóstico, sensibilidad, corrida paralela, informe-clase, auditoría, web privada y .bat de activación). Correcciones 2026-12-22 (tres rondas): FUENTE base miércoles, salud directa del peor indicador, índice/luz global calibrado aparte (frecuencias objetivo 10/15/25/50), COT con dos publicaciones, SLOOS fecha real, historia con resultados/episodios/ventanas, SRP con pico diario, glosario, sin voseo y análisis formal de transmisión con H.8. Pendiente: validar fuente de cierre para destinos (D-04) y candidatos del backlog.
 **Carpeta:** `D:\ACUEDUCTO_V3` (ACUEDUCTO v2 en `D:\ACUEDUCTO` queda intacto como línea base).
 
 ---
@@ -150,13 +150,15 @@ SATÉLITE: CHINA (crédito, reservas, yuan, inmobiliario) + candidato DÓLAR AMP
 ```
 
 ### 5.1 FUENTE — el tanque
-Qué mide: cuánta agua hay y cómo se mueve el nivel.
-- `WALCL` balance total de la Fed;
-- `WRESBAL` reservas bancarias;
-- `WTREGEN` / TGA cuenta del Tesoro;
-- `RRPONTSYD` ON RRP (colchón);
-- derivados: liquidez neta = WALCL − RRP − TGA; transmisión = WRESBAL / liquidez;
-  cambios 1s/4s de TGA y reservas.
+Qué mide: cuánta agua hay y cómo se mueve el nivel. Todo del mismo miércoles del H.4.1:
+- `WALCL` balance total de la Fed (nivel del miércoles);
+- `WRBWFRBL` reservas bancarias (nivel del miércoles);
+- `WDTGAL` / TGA cuenta del Tesoro (nivel del miércoles);
+- `RRPONTSYD` ON RRP de ese mismo miércoles (colchón);
+- derivados: liquidez neta = WALCL − RRP − TGA; transmisión = WRBWFRBL / liquidez;
+  cambios 4s de liquidez, TGA y reservas; el panel falla si los componentes H.4.1
+  no comparten fecha/base (en feriado de miércoles sin ON RRP admite solo el día
+  anterior y lo declara). `WRESBAL`/`WTREGEN` (promedios semanales) quedaron legacy.
 
 ### 5.2 FONDEO — la plomería fina (nuevo, ciudadano de primera clase)
 Qué mide: si conseguir efectivo overnight es fácil o caro, y cuánto colchón queda.
@@ -189,6 +191,8 @@ Qué mide: si conseguir efectivo overnight es fácil o caro, y cuánto colchón 
 
 ### 5.4 BANCOS — crédito bancario
 - TOTLL préstamos totales;
+- TLAACBW027SBOG activos totales de bancos comerciales (H.8, contexto/análisis; no puntúa);
+- Transmision_activos = reservas / activos bancarios, alineada al mismo miércoles (contexto; no puntúa);
 - correlación reservas-préstamos 52s;
 - desincronización 8s;
 - SLOOS (DRTSCILM).
@@ -211,23 +215,31 @@ Qué mide: si conseguir efectivo overnight es fácil o caro, y cuánto colchón 
 ## 6. Reglas de estado, semáforo y vulnerabilidad
 
 ### 6.1 Estados por eslabón
-Se conserva la lógica de ACUEDUCTO v2: percentil de salud de cada indicador
-contra su propia historia; peor indicador del eslabón manda; percentil histórico
-del eslabón sobre ventana móvil (mínimo 2.5 años; desde 40 se considera zona
-sana).
+Percentil de salud de cada indicador contra su propia historia; **el peor
+indicador del eslabón manda directamente (salud directa, base desde 2026-12-22)**.
+Sin segunda capa en producción; la doble capa histórica (percentil móvil del
+peor indicador, 260/130) queda como variante de sensibilidad `doble_capa`.
 
-Cortes de estado (percentil de salud):
+Cortes de estado del eslabón (percentil de salud):
 - `>= 0.40` SANO
 - `>= 0.25` ATENCION
 - `>= 0.10` ESTRES
 - `< 0.10` CRISIS
 
-### 6.2 Semáforo
-Regla anti-escondite:
-- ROJA: mínimo calibrado del sistema en su peor 20% o estado global ESTRES/CRISIS;
-- AMARILLA: cualquier eslabón en ATENCION o peor, o mínimo calibrado en su peor
-  55%, o global en ATENCION;
-- VERDE: el resto.
+### 6.2 Estado y luz global (calibrados aparte del peor indicador)
+Para evitar la saturación del mínimo de 19 indicadores (92% CRISIS / 100% ROJA),
+el estado global usa un índice propio:
+- `indice_global =` promedio simple de la salud de los 5 eslabones (base);
+  alternativa de sensibilidad: mediana;
+- `pct_global =` percentil PIT expandente del índice (mínimo 52 semanas);
+- frecuencias objetivo definidas antes de probar: CRISIS 10%, ESTRES 15%,
+  ATENCION 25%, SANO 50% (cortes 0.10/0.25/0.50);
+- luz derivada del estado global: ROJA = ESTRES/CRISIS, AMARILLA = ATENCION,
+  VERDE = SANO; tope anti-escondite: no VERDE si algún eslabón está en CRISIS
+  (solo CRISIS, no ESTRES, deliberado; en 119 semanas PIT: ROJA 39 / AMARILLA 70 / VERDE 10);
+- el peor indicador/eslabón y las piezas rotas se siguen mostrando aparte; ya no
+  hay override por una sola pieza. Frecuencias realizadas PIT al 18-dic:
+  CRISIS 18%, ESTRES 14%, ATENCION 15%, SANO 52%.
 
 ### 6.3 Vulnerabilidad (separada del estado)
 Se muestra aparte, sin convertirse en score:
@@ -286,14 +298,16 @@ Cada serie declara:
 - `release_date`: cuándo lo publicó la fuente;
 - `known_at`: fecha y hora en que el mercado puede usarlo.
 
-Reglas de lag (a verificar y fijar en el catálogo al implementar):
-- COT (CFTC): observado martes, publicado viernes 3:30 PM ET; operable siguiente
-  sesión;
-- H.4.1 (WALCL, WRESBAL, WTREGEN): observación miércoles, publicación jueves
-  4:30 PM ET; lag conservador;
-- H.8 (TOTLL): observación miércoles, publicación viernes; validar que la
-  observación sea miércoles y que no se use antes de publicarse;
-- SLOOS: trimestral con lag conservador (45 días);
+Reglas de lag (fijadas en el catálogo):
+- COT (CFTC): histórico martes→viernes 15:30 ET; desde 2026-12-14 dos
+  publicaciones: lunes→miércoles y miércoles→viernes 15:30 ET; el panel semanal
+  sigue anclado a viernes;
+- H.4.1 (WALCL, WRBWFRBL, WDTGAL): observación miércoles, publicación jueves
+  16:30 ET; se usan con base del mismo miércoles junto con el ON RRP de ese día;
+- H.8 (TOTLL y TLAACBW027SBOG): observación miércoles, publicación viernes;
+  validar que la observación sea miércoles y que no se use antes de publicarse;
+- SLOOS: trimestral; se usa la fecha real de publicación de FRED (`realtime_start`)
+  a las 14:00 ET, sin lag fijo de 45 días;
 - SOFR/EFFR: dato del día se publica al día siguiente hábil ~8:00 AM ET;
 - IORB: tasa administrada; usar con lag conservador de 1 día hábil;
 - SRP/SRF: resultados publicados tras cada operación; usar solo lo conocido al

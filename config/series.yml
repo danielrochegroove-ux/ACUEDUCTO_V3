@@ -64,8 +64,8 @@ series:
     hora_conocido: "16:30"
     vintages: true
 
-  WRESBAL:
-    nombre: "Reservas bancarias totales (H.4.1)"
+  WRBWFRBL:
+    nombre: "Reservas bancarias totales (H.4.1, nivel del miércoles)"
     fuente: "FRED (St. Louis Fed) / Reserva Federal (H.4.1)"
     frecuencia: semanal
     unidades: millones de USD
@@ -74,14 +74,9 @@ series:
     lag_dias_habiles: 1
     hora_conocido: "16:30"
     vintages: true
-    # FRED cambio las unidades de la serie el 2025-11-13: antes publicaba
-    # miles de millones (factor 1000 a millones); desde entonces millones.
-    normalizacion_unidades:
-      - realtime_start_antes_de: "2025-11-13"
-        factor: 1000
 
-  WTREGEN:
-    nombre: "Cuenta general del Tesoro, TGA (H.4.1)"
+  WDTGAL:
+    nombre: "Cuenta general del Tesoro, TGA (H.4.1, nivel del miércoles)"
     fuente: "FRED (St. Louis Fed) / Reserva Federal (H.4.1)"
     frecuencia: semanal
     unidades: millones de USD
@@ -90,10 +85,6 @@ series:
     lag_dias_habiles: 1
     hora_conocido: "16:30"
     vintages: true
-    # Mismo cambio de unidades de FRED que WRESBAL (2025-11-13).
-    normalizacion_unidades:
-      - realtime_start_antes_de: "2025-11-13"
-        factor: 1000
 
   RRPONTSYD:
     nombre: "ON RRP: uso de la ventanilla de reverse repo de la Fed"
@@ -154,6 +145,18 @@ series:
     hora_conocido: "16:15"
     vintages: true
 
+  TLAACBW027SBOG:
+    nombre: "Activos totales de bancos comerciales (H.8, contexto/análisis)"
+    fuente: "FRED (St. Louis Fed) / Reserva Federal (H.8)"
+    frecuencia: semanal
+    unidades: miles de millones de USD
+    factor_a_millones: 1000
+    eslabon: BANCOS
+    dia_observacion: miercoles
+    lag_dias_habiles: 2
+    hora_conocido: "16:15"
+    vintages: true
+
   DRTSCILM:
     nombre: "SLOOS: porcentaje neto de bancos endureciendo crédito"
     fuente: "FRED (St. Louis Fed) / Reserva Federal (SLOOS)"
@@ -161,8 +164,10 @@ series:
     unidades: porcentaje neto
     eslabon: BANCOS
     dia_observacion: inicio_trimestre
-    lag_dias_calendario: 45
-    hora_conocido: "16:30"
+    # Fecha real de publicación: manda realtime_start de FRED (p. ej. el dato
+    # del 3T-2026 se publicó el 2026-11-02 a las 14:00 ET), sin lag fijo de 45 días.
+    lag_dias_habiles: 0
+    hora_conocido: "14:00"
     vintages: true
 
   # ---------- MERCADOS (condiciones y posicionamiento) ----------

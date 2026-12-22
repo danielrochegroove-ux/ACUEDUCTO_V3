@@ -33,11 +33,11 @@ def cobertura(catalogo, fuentes, panel_construido, versiones):
 
 
 @pytest.fixture(scope="session")
-def slots(panel_construido, diag, catalogo, reglas, syllabus):
+def slots(panel_construido, diag, cobertura, catalogo, reglas, syllabus):
     indicadores, _, _ = diagnostico.evaluar_indicadores(panel_construido, reglas)
     vuln = diagnostico.evaluar_vulnerabilidad(panel_construido, reglas)
     return generador.construir_slots(
-        panel_construido, diag, indicadores, vuln, reglas, catalogo, syllabus
+        panel_construido, diag, indicadores, vuln, reglas, catalogo, syllabus, cobertura=cobertura
     )
 
 
@@ -164,15 +164,17 @@ def test_informe_valores_golden_y_foto(informe_resultado):
     md = informe_resultado["markdown"]
     for clave in (
         "Luz **ROJA**",
-        "Estado global **ESTRES**",
-        "14.8%",
+        "Estado global **CRISIS**",
+        "percentil calibrado 6.5% del índice global",
+        "0.6%",
         "Eslabón más débil: **FUENTE**",
         "Llegada a reservas bancarias (FUENTE_transmision)",
-        "468 M USD",
-        "<0.1%",
+        "9,871 M USD",
+        "0.4%",
         "5,451 M USD",
-        "VIENTO_FAVOR",
-        "77.2%",
+        "pico diario en las últimas 4 semanas 41,668 M USD el 2026-11-30",
+        "NEUTRO",
+        "36.1%",
     ):
         assert clave in md, clave
     inicio_foto = md.index("## 4. Foto del sistema")
@@ -191,15 +193,46 @@ def test_informe_valores_golden_y_foto(informe_resultado):
 def test_informe_diagnostico_vulnerabilidad_historia_decision(informe_resultado, syllabus):
     md = informe_resultado["markdown"]
     assert "### Vulnerabilidad (aparte del estado, sin puntaje único)" in md
+    assert "### Prueba de transmisión (contexto)" in md
+    assert "La razón actual reservas/**liquidez** neta es 0.502 (salud 0.6%)" in md
+    assert "la alternativa reservas/activos bancarios (misma fecha del H.8) es 0.115 (salud 5.5%, también CRISIS)" in md
+    assert "La correlación entre ambas (0.919) no se usa como prueba" in md
+    assert "series con tendencia suelen correlacionar solas" in md
+    assert "el tope es solo para CRISIS, no para ESTRES, de forma deliberada" in md
+    assert "Por ejemplo, en **FONDEO** la salud directa es 3.9%" in md
+    assert "hoy el eslabón más débil es FUENTE (salud 0.6%)" in md
+    assert "BANCOS_desincronia_8s" in md
+    assert "dessincronia" not in md
+    assert "VIENTO_FAVOR" in md
+    assert "no empuja ni a favor ni en contra" in md
+    assert "la luz tiene tope: no puede estar VERDE si algún eslabón está en CRISIS" in md
+    assert "Resultado histórico (todas las épocas): 18 semanas con estado CRISIS y resultado posterior; mediana -4,666 M USD; 50% de los cambios fueron negativos." in md
+    assert "Base de comparación (todas las semanas diagnosticadas): 115 semanas con resultado posterior; mediana +7,526 M USD; 47% de los cambios fueron negativos." in md
+    assert "La racha actual de CRISIS aporta 9 de las 18 semanas con resultado: la muestra es chica." in md
+    assert "Frecuencias realizadas en el histórico PIT (119 semanas): CRISIS 18.5%, ESTRES 14.3%, ATENCION 15.1%, SANO 52.1%" in md
+    assert "vs objetivo CRISIS 10%, ESTRES 15%, ATENCION 25%, SANO 50%" in md
+    assert "Colchón ON RRP (% del máximo histórico) | 0.4%" in md
     assert "Colchón ON RRP agotado (<5%) | sí" in md
+    assert "Drenaje TGA con reservas cayendo (4s) | sí" in md
     assert "Fed apretando con colchón bajo | sí" in md
     assert "Presión SOFR-IORB (percentil histórico) | 91%" in md
+    assert "Uso del SRP creciendo (promedio 4s) | sí" in md
+    assert "pico diario en las últimas 4 semanas 41,668 M USD el 2026-11-30" in md
     assert "Para dejar de estar en ROJA" in md
-    assert "25.0% (0.25)" in md and "55.0% (0.55)" in md
+    assert "25.0% (0.25)" in md and "50.0% (0.50)" in md
+    assert "La lectura ya está en CRISIS" in md
+    assert "La lectura empeoraría a CRISIS" not in md
     assert "## 6. Historia, no bola de cristal" in md
     assert "no es una predicción ni una recomendación" in md
     assert "D-04" in md
-    assert "| Todas las épocas | 12 | -48,292 M USD | 67% |" in md
+    assert "| Todas las épocas | 18 | 5 | 6 | -4,666 M USD | 50% |" in md
+    assert "| 2021-2022 | sin diagnóstico | sin diagnóstico | sin diagnóstico | sin diagnóstico | sin diagnóstico |" in md
+    assert "| 2023-2024 | 0 | 0 | 0 | sin casos | sin casos |" in md
+    assert "Episodios (rachas)" in md and "Ventanas 4s sin solape" in md
+    assert "Mediana del cambio" in md and "% negativos" in md
+    assert "Los episodios son rachas" in md
+    assert "Las semanas pueden solaparse" in md
+    assert "dato observado 2026-06-01" in md and "atrasado" in md
     for epoca in syllabus["historia"]["epocas"]:
         assert f"| {epoca['nombre']} |" in md
     for pregunta in syllabus["decision"]:
@@ -221,6 +254,22 @@ def test_informe_ejercicio_respuestas_ocultas_e_html_seguro(informe_resultado):
     assert "MOVE (ICE BofA)" in html and "Haircuts / multiplicador del colateral" in html
     assert "Tabla de cobertura" in html
     assert "&lt;script&gt;" not in md
+
+
+def test_informe_sin_voseo(informe_resultado, syllabus):
+    textos = [informe_resultado["markdown"], informe_resultado["html"]]
+    for leccion in syllabus["lecciones"]:
+        for clave, valor in leccion.items():
+            if isinstance(valor, str):
+                textos.append(valor)
+            elif isinstance(valor, list):
+                textos.extend(str(x) for x in valor)
+    textos.extend(str(p) for p in syllabus["decision"])
+    texto = "\n".join(textos).lower()
+    for token in ("mirá", "definila", "tenés", "podés", "sabés", "hacé", "elegí", "anotá"):
+        assert token not in texto, token
+    assert not re.search(r"\bpor vos\b", texto)
+    assert "mira la luz" in texto and "defínela" in texto
 
 
 def test_informe_sin_recomendaciones_ni_lenguaje_de_compra_venta(informe_resultado):

@@ -24,9 +24,36 @@ def test_cot_contrato_de_fechas(fuentes, zona):
     assert not cot["observation_date"].duplicated().any()
     assert (cot["observation_date"].dt.dayofweek < 5).all()
     assert cot["known_at"].dt.tz == zona
-    assert (cot["known_at"].dt.dayofweek == 4).all()
     assert (cot["known_at"].dt.strftime("%H:%M") == "15:30").all()
     assert (cot["known_at"] > cot["observation_date"].dt.tz_localize(zona)).all()
+    for _, fila in cot.iterrows():
+        obs = fila["observation_date"]
+        conocido = fila["known_at"].tz_convert(zona).tz_localize(None)
+        if obs >= pd.Timestamp("2026-12-14") and obs.dayofweek == 0:
+            esperado = obs + pd.Timedelta(days=2)  # lunes -> miércoles
+        else:
+            esperado = obs + pd.Timedelta(days=(4 - obs.dayofweek) % 7 or 7)
+        assert conocido.normalize() == esperado, (obs, conocido)
+    # Las dos publicaciones nuevas y sus horas:
+    f14 = cot[cot["observation_date"] == pd.Timestamp("2026-12-14")].iloc[0]
+    f16 = cot[cot["observation_date"] == pd.Timestamp("2026-12-16")].iloc[0]
+    assert str(f14["known_at"].tz_convert(zona)) == "2026-12-16 15:30:00-05:00"
+    assert str(f16["known_at"].tz_convert(zona)) == "2026-12-18 15:30:00-05:00"
+
+
+def test_cot_ingiere_ambas_publicaciones_semanales(fuentes, zona):
+    cot = cftc.cargar_cot(fuentes)
+    fila14 = cot[cot["observation_date"] == pd.Timestamp("2026-12-14")].iloc[0]
+    assert fila14["open_interest"] == pytest.approx(2_563_693.0)
+    assert fila14["lev_funds_net"] == pytest.approx(282_064.0 - 424_307.0)
+    antes_miercoles = cftc.as_of_cot(cot, "2026-12-16 15:29", zona)
+    assert antes_miercoles["observation_date"] == pd.Timestamp("2026-12-08")
+    miercoles = cftc.as_of_cot(cot, "2026-12-16 15:30", zona)
+    assert miercoles["observation_date"] == pd.Timestamp("2026-12-14")
+    viernes_antes = cftc.as_of_cot(cot, "2026-12-18 15:29", zona)
+    assert viernes_antes["observation_date"] == pd.Timestamp("2026-12-14")
+    viernes = cftc.as_of_cot(cot, "2026-12-18 15:30", zona)
+    assert viernes["observation_date"] == pd.Timestamp("2026-12-16")
 
 
 def test_cot_valores_dorados(fuentes):
@@ -44,8 +71,8 @@ def test_cot_valores_dorados(fuentes):
 def test_cot_publicacion_viernes_1530(fuentes, zona):
     cot = cftc.cargar_cot(fuentes)
     antes = cftc.as_of_cot(cot, "2026-12-18 15:29", zona)
-    assert antes["observation_date"] == pd.Timestamp("2026-12-08")
-    assert antes["open_interest"] == pytest.approx(2_195_333.0)
+    assert antes["observation_date"] == pd.Timestamp("2026-12-14")
+    assert antes["open_interest"] == pytest.approx(2_563_693.0)
     justo = cftc.as_of_cot(cot, "2026-12-18 15:30", zona)
     assert justo["observation_date"] == pd.Timestamp("2026-12-16")
     assert justo["open_interest"] == pytest.approx(2_693_103.0)

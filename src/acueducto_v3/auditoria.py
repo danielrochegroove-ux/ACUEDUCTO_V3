@@ -38,17 +38,18 @@ AUDIT_DOC = OUTPUTS_DIR / "auditoria.md"
 COVERAGE_CSV = OUTPUTS_DIR / "cobertura.csv"
 
 NOTAS_FRED = {
-    "RRPONTSYD": "Corte mismo día 16:30 ET",
+    "RRPONTSYD": "En FUENTE se usa el ON RRP del mismo miércoles del H.4.1 (no el del viernes); mismo día 16:30 ET",
     "TOTLL": "H.8 con realtime ALFRED (sin lookahead)",
+    "TLAACBW027SBOG": "H.8 activos bancos; realtime + vintage; usado alineado (reservas misma fecha) en Transmision_activos (contexto, no puntúa)",
     "NFCI": "Vintage + lag 3 días hábiles 08:30 ET",
     "DFF": "Lag 1 día hábil 16:30 ET",
     "DGS10": "Lag 1 día hábil 16:30 ET",
     "DGS2": "Lag 1 día hábil 16:30 ET",
     "BAA10Y": "Lag 1 día hábil 16:30 ET",
     "VIXCLS": "Mismo día 16:30 ET",
-    "WALCL": "H.4.1 miércoles → jueves 16:30 ET; vintage",
-    "WRESBAL": "H.4.1 miércoles → jueves 16:30 ET",
-    "WTREGEN": "H.4.1 miércoles → jueves 16:30 ET",
+    "WALCL": "H.4.1 nivel del miércoles → jueves 16:30 ET; vintage; base miércoles con WDTGAL/WRBWFRBL/RRPONTSYD",
+    "WRBWFRBL": "H.4.1 nivel del miércoles → jueves 16:30 ET; vintage; misma fecha que WALCL/WDTGAL",
+    "WDTGAL": "H.4.1 nivel del miércoles → jueves 16:30 ET; vintage; misma fecha que WALCL/WRBWFRBL",
     "TRESEGCNM052N": "Realtime FMI",
     "QCNCAM770A": "BIS realtime + vintage (publicación tardía)",
     "QCNR628BIS": "BIS realtime + vintage (publicación tardía)",
@@ -58,11 +59,11 @@ NOTAS_FRED = {
 LIMITES = [
     ("MOVE (ICE BofA)", "Excluido: índice propietario, no está en FRED; no se usa Yahoo ^MOVE. Proxy candidato (no incluido): volatilidad realizada con DGS10/DGS2."),
     ("Haircuts / multiplicador del colateral EE.UU.", "No hay serie pública gratuita completa; no se mide directo. Se usan proxies oficiales gratuitos (SOFR−IORB, SRP, ON RRP, etc.)."),
-    ("TGA diario (DTS del Tesoro)", "Fuera del MVP: la API Fiscal Data no conserva vintages históricos verificables point-in-time; se usa WTREGEN semanal con vintages."),
+    ("TGA diario (DTS del Tesoro)", "Fuera del MVP: la API Fiscal Data no conserva vintages históricos verificables point-in-time; se usa WDTGAL (H.4.1, nivel del miércoles) con vintages."),
     ("Precios de cierre para destinos (SPY, QQQ, SMH, BTC, GLD)", "Fuera del MVP: Yahoo no es fuente oficial ni PIT verificable (puede dar intradía); falta validar fuente de cierre."),
     ("Historia previa a 2021", "La calibración arranca el 2021-01-01; no se empalman series viejas. El diagnóstico global empieza cuando todas las ventanas están completas."),
     ("Candidatos gratuitos en backlog", "Volatilidad realizada (DGS10/DGS2), DTWEXBGS, HY OAS (índice ICE en FRED), refinanciamiento Tesoro: pendientes de admisión."),
-    ("COT CFTC", "Fechas atípicas lunes/miércoles en feriados/retrasos; contrato: solo días hábiles, known_at = viernes siguiente 15:30 ET."),
+    ("COT CFTC", "Dos publicaciones semanales desde 2026-12-14: datos del lunes se conocen el miércoles 15:30 ET y los del miércoles el viernes 15:30 ET; histórico martes->viernes 15:30 ET. Solo días hábiles; panel semanal anclado a viernes."),
     ("SRP/SRF NY Fed", "El filtro operationType de la URL es no-op; se filtra en código. Se suman operaciones Repo del día (mañana y tarde); Reverse Repo excluido."),
 ]
 
@@ -191,12 +192,13 @@ def construir_cobertura(
     zona = ZoneInfo(catalogo["zona_horaria"])
     ultima_fecha = panel_v3.index[-1]
     corte = timestamp_conocido(ultima_fecha, panel.HORA_CORTE, zona)
+    factor_rrp = float(catalogo["series"]["RRPONTSYD"].get("factor_a_millones", 1.0))
+    ref_fuente = panel.resolver_fuente(versiones, corte, zona, factor_rrp=factor_rrp)
     filas = []
 
     for codigo, cfg in catalogo["series"].items():
         documento = fred.cargar_snapshot(codigo)
         meta = documento["metadata"]
-        resultado = fred.as_of(versiones[codigo], corte, zona)
         columna = panel.PANEL_COLUMN[codigo]
         factor = float(cfg.get("factor_a_millones", 1.0))
         unidades_panel = cfg["unidades"]
@@ -205,8 +207,16 @@ def construir_cobertura(
         nota = NOTAS_FRED.get(codigo, "")
         if "normalizacion_unidades" in cfg:
             nota = (nota + "; " if nota else "") + "Unidades normalizadas por versión"
-        obs = resultado["observation_date"]
-        conocido = resultado["known_at"]
+        if codigo in ("WALCL", "WRBWFRBL", "WDTGAL"):
+            obs = ref_fuente["fecha_h41"]
+            conocido = ref_fuente["conocidos"][codigo]
+        elif codigo == "RRPONTSYD":
+            obs = ref_fuente["fecha_rrp"]
+            conocido = ref_fuente["conocidos"]["RRPONTSYD"]
+        else:
+            resultado = fred.as_of(versiones[codigo], corte, zona)
+            obs = resultado["observation_date"]
+            conocido = resultado["known_at"]
         valor = panel_v3.loc[ultima_fecha, columna]
         filas.append({
             "grupo": "FRED",
@@ -275,7 +285,7 @@ def construir_cobertura(
         "eslabon": "FONDEO",
         "frecuencia": "diaria",
         "unidades_panel": "millones de USD",
-        "columna_panel": "SRP_uso_dia_millones, SRP_prom_4s_millones, SRP_max_4s_millones",
+        "columna_panel": "SRP_uso_dia_millones, SRP_prom_4s_millones, SRP_max_4s_millones, SRP_max_4s_fecha",
         "ultima_observacion": str(obs_srp.date()) if pd.notna(obs_srp) else None,
         "conocido_en": str(conocido_srp) if pd.notna(conocido_srp) else None,
         "antiguedad_dias_observacion": int((ultima_fecha - obs_srp).days) if pd.notna(obs_srp) else None,
@@ -312,7 +322,7 @@ def construir_cobertura(
             "ultimo_valor_panel": float(panel_v3.loc[ultima_fecha, columna]) if pd.notna(panel_v3.loc[ultima_fecha, columna]) else None,
             "hash_crudo": meta_cot.get("hash"),
             "retrieved_at": meta_cot.get("retrieved_at"),
-            "notas": "Observado martes; conocido viernes 15:30 ET; fechas atipicas permitidas en dia habil",
+            "notas": "Calendario CFTC: martes->viernes 15:30 ET (historico); desde 2026-12-14 lunes->miercoles y miercoles->viernes 15:30 ET; fechas atipicas permitidas en dia habil",
         })
 
     return pd.DataFrame(filas)

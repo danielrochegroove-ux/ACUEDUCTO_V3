@@ -41,7 +41,7 @@ def test_auditoria_todos_los_controles_pasan(auditoria_resultado):
 
 def test_cobertura_completa_y_dorados(auditoria_resultado):
     cobertura = auditoria_resultado["cobertura"]
-    assert len(cobertura) == 24
+    assert len(cobertura) == 25
     assert not cobertura["serie"].duplicated().any()
     for columna in (
         "grupo", "serie", "nombre", "fuente", "eslabon", "frecuencia", "unidades_panel",
@@ -58,12 +58,24 @@ def test_cobertura_completa_y_dorados(auditoria_resultado):
     assert filas.loc["WALCL", "ultima_observacion"] == "2026-12-16"
     assert filas.loc["WALCL", "conocido_en"] == "2026-12-17 16:30:00-05:00"
     assert filas.loc["WALCL", "ultimo_valor_panel"] == pytest.approx(6_749_679.0)
+    for codigo, valor in (("WRBWFRBL", 2_919_473.0), ("WDTGAL", 924_399.0)):
+        assert filas.loc[codigo, "ultima_observacion"] == "2026-12-16"
+        assert filas.loc[codigo, "conocido_en"] == "2026-12-17 16:30:00-05:00"
+        assert filas.loc[codigo, "ultimo_valor_panel"] == pytest.approx(valor)
+        assert "nivel del miércoles" in filas.loc[codigo, "notas"]
+    assert filas.loc["RRPONTSYD", "ultima_observacion"] == "2026-12-16"
+    assert filas.loc["RRPONTSYD", "conocido_en"] == "2026-12-16 16:30:00-05:00"
+    assert filas.loc["RRPONTSYD", "ultimo_valor_panel"] == pytest.approx(9_871.0)
     assert filas.loc["TOTLL", "ultima_observacion"] == "2026-12-09"
     assert filas.loc["TOTLL", "conocido_en"] == "2026-12-18 16:15:00-05:00"
     assert "millones de USD" in filas.loc["TOTLL", "unidades_panel"]
+    assert filas.loc["TLAACBW027SBOG", "ultima_observacion"] == "2026-12-09"
+    assert filas.loc["TLAACBW027SBOG", "conocido_en"] == "2026-12-18 16:15:00-05:00"
+    assert filas.loc["TLAACBW027SBOG", "ultimo_valor_panel"] == pytest.approx(26_406_208.8)
     assert filas.loc["SOFR", "ultima_observacion"] == "2026-12-17"
     assert filas.loc["SOFR", "conocido_en"] == "2026-12-18 08:00:00-05:00"
     assert filas.loc["RRPONTSYD", "unidades_panel"].startswith("millones de USD (crudo")
+    assert "mismo miércoles" in filas.loc["RRPONTSYD", "notas"]
     assert filas.loc["VIXCLS", "ultima_observacion"] == "2026-12-18"
     assert filas.loc["VIXCLS", "conocido_en"] == "2026-12-18 16:30:00-05:00"
     assert filas.loc["VIXCLS", "ultimo_valor_panel"] == pytest.approx(17.39)
@@ -74,8 +86,9 @@ def test_cobertura_completa_y_dorados(auditoria_resultado):
         assert filas.loc[columna, "ultima_observacion"] == "2026-12-16"
         assert filas.loc[columna, "conocido_en"] == "2026-12-18 15:30:00-05:00"
     assert filas.loc["QCNCAM770A", "conocido_en"] == "2026-12-07 16:30:00-05:00"
-    assert "normalizadas" in filas.loc["WRESBAL", "notas"]
-    assert filas.loc["WRESBAL", "notas"].lower().count("normalizadas") == 1
+    assert filas.loc["DRTSCILM", "ultima_observacion"] == "2026-10-01"
+    assert filas.loc["DRTSCILM", "conocido_en"] == "2026-11-02 14:00:00-05:00"
+    assert filas.loc["DRTSCILM", "ultimo_valor_panel"] == pytest.approx(1.7)
 
 
 def test_procesados_y_hashes(auditoria_resultado):
@@ -90,7 +103,7 @@ def test_procesados_y_hashes(auditoria_resultado):
     assert len(auditoria_resultado["diag_hash"]) == 64
     assert auditoria_resultado["resumen"]["fecha"] == "2026-12-18"
     assert auditoria_resultado["resumen"]["luz"] == "ROJA"
-    assert auditoria_resultado["resumen"]["estado_global"] == "ESTRES"
+    assert auditoria_resultado["resumen"]["estado_global"] == "CRISIS"
     assert auditoria_resultado["resumen"]["eslabon_debil"] == "FUENTE"
 
 

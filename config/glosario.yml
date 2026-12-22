@@ -17,11 +17,13 @@ terminos:
     se publica semanalmente en el reporte H.4.1. En este sistema se mide en millones
     de USD y se conoce el jueves a las 16:30 ET.
   Reservas bancarias: >
-    Es el dinero que los bancos tienen depositado en la Reserva Federal (serie WRESBAL).
-    Es el nivel de agua que de verdad llega a los bancos para operar y liquidar pagos.
+    Es el dinero que los bancos tienen depositado en la Reserva Federal (serie WRBWFRBL,
+    nivel del miércoles del H.4.1). Es el nivel de agua que de verdad llega a los bancos
+    para operar y liquidar pagos.
   Cuenta del Tesoro (TGA): >
-    Es la cuenta que el Tesoro de EE.UU. tiene en la Reserva Federal (serie WTREGEN).
-    Cuando sube, se lleva reservas bancarias; cuando baja, las devuelve.
+    Es la cuenta que el Tesoro de EE.UU. tiene en la Reserva Federal (serie WDTGAL,
+    nivel del miércoles del H.4.1). Cuando sube, se lleva reservas bancarias; cuando
+    baja, las devuelve.
   Colchón de rebose (ON RRP): >
     Es la ventanilla donde los fondos de dinero pueden dejar su efectivo sobrante en la
     Fed (serie RRPONTSYD). Funciona como un colchón que absorbe exceso de liquidez;
@@ -38,8 +40,8 @@ terminos:
     Primer eslabón del acueducto: el tanque de liquidez neta y las reservas bancarias.
   Transmisión: >
     Es la proporción de la liquidez neta que efectivamente llega a las reservas bancarias:
-    WRESBAL dividido por la liquidez neta. Si baja, el agua del tanque no está llegando
-    a los bancos.
+    WRBWFRBL (nivel del miércoles) dividido por la liquidez neta. Si baja, el agua del
+    tanque no está llegando a los bancos.
   FONDEO: >
     Es el eslabón de la plomería fina: cuánto cuesta y cuán fácil es conseguir efectivo
     a un día (overnight) y cuánto colchón queda disponible.
@@ -80,17 +82,26 @@ terminos:
   Peor manda: >
     Regla de agregación por la cual el estado de un eslabón lo define su peor indicador,
     sin promedios ponderados. Sirve para que una pieza rota no se esconda.
+  Índice global: >
+    Es el promedio simple de la salud de los cinco eslabones de EE.UU. (cada eslabón
+    usa la salud de su peor indicador). Su percentil calibrado, calculado solo con
+    historia pasada, define el estado global y la luz; es distinto del peor indicador,
+    que se sigue mostrando como "pieza rota".
   Semáforo anti-escondite: >
-    Es la luz del sistema (ROJA, AMARILLA o VERDE). No puede estar VERDE si algún
-    eslabón está en atención o peor; la luz ROJA aparece si el mínimo de percentiles
-    baja de 0.20 o si el estado global es estrés o crisis.
+    Es la luz del sistema (ROJA, AMARILLA o VERDE), derivada del estado global calibrado:
+    ROJA si el estado global es ESTRES o CRISIS, AMARILLA si es ATENCION y VERDE si es
+    SANO. Tiene tope: no puede estar VERDE si algún eslabón está en CRISIS (el tope es solo
+    para CRISIS, no para ESTRES: incluirlo dejaría la historia sin semanas VERDES). Las
+    piezas rotas y el peor indicador se muestran aparte y no se esconden.
   Ventana móvil: >
     Es el periodo reciente que se usa para ubicar un indicador dentro de su historia
-    (en este sistema, hasta 260 semanas o 5 años, con un mínimo de 130 semanas válidas).
+    (en este sistema, hasta 260 semanas o 5 años, con un mínimo de 130 semanas válidas
+    para la variante histórica de doble capa).
   Doble capa: >
-    Es el uso de dos percentiles: primero el percentil de salud de cada indicador en su
-    propia historia y luego el percentil histórico del peor indicador del eslabón dentro
-    de una ventana móvil.
+    Es una variante histórica de sensibilidad (no la regla base): usaba dos percentiles,
+    primero el percentil de salud de cada indicador y luego el percentil histórico del
+    peor indicador del eslabón dentro de una ventana móvil. La base actual usa salud
+    directa del peor indicador y un índice global calibrado.
   Vulnerabilidad: >
     Es lo que mide cuánto colchón y margen queda para absorber un golpe. Se muestra
     aparte del estado, sin convertirse en un puntaje único.
@@ -127,10 +138,21 @@ terminos:
   COT: >
     Es el reporte de posicionamiento de la CFTC (Commitments of Traders) en futuros del
     S&P 500. Muestra cuántos contratos netos tienen los fondos apalancados y las gestoras.
-    Se publica los viernes a las 15:30 ET con datos del martes.
+    Históricamente se publica los viernes a las 15:30 ET con datos del martes; desde el
+    14-dic-2026 la CFTC publica dos veces por semana: datos del lunes se conocen el
+    miércoles 15:30 ET y datos del miércoles, el viernes 15:30 ET.
   CHINA satélite: >
     Es un eslabón satélite, separado del índice global de EE.UU.: mira crédito total,
     reservas internacionales, tipo de cambio del yuan y precios inmobiliarios de China.
+  VIENTO_FAVOR: >
+    Estado del satélite China cuando su percentil de salud es 0.50 o más: el contexto
+    chino acompaña (viento a favor).
+  NEUTRO: >
+    Estado del satélite China cuando su percentil de salud está entre 0.25 y 0.50:
+    el contexto chino no empuja ni a favor ni en contra.
+  CONTRA: >
+    Estado del satélite China cuando su percentil de salud es menor que 0.25: el
+    contexto chino juega en contra.
   Point-in-time (PIT): >
     Disciplina de usar cada dato solo desde la fecha y hora en que se conoció. Este sistema
     guarda la fecha de observación, la fecha de publicación y la hora de conocimiento.
@@ -138,8 +160,10 @@ terminos:
     Solo se usan series publicadas por instituciones oficiales (Reserva Federal, NY Fed,
     Tesoro, CFTC, BIS, FMI) disponibles sin costo. No se compra data propietaria.
   Umbral de estado: >
-    Son los cortes numéricos que convierten un percentil en estado: 0.40 para SANO,
-    0.25 para ATENCION y 0.10 para ESTRES; por debajo de 0.10 es CRISIS.
+    Son los cortes numéricos que convierten un percentil en estado. En el eslabón:
+    0.40 para SANO, 0.25 para ATENCION y 0.10 para ESTRES; por debajo de 0.10 es CRISIS.
+    En el índice global calibrado: 0.50 para SANO, 0.25 para ATENCION y 0.10 para ESTRES
+    (frecuencias objetivo: CRISIS 10%, ESTRES 15%, ATENCION 25%, SANO 50%).
   Tendencia: >
     Es la comparación del percentil del eslabón contra el de hace 12 semanas. Si sube
     0.10 o más se marca "mejorando"; si baja 0.10 o más, "deteriorando"; si no, "estable".

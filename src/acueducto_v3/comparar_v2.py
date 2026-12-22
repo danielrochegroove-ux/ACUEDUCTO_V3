@@ -60,7 +60,7 @@ INDICADORES_EQUIVALENTES = [
     ("CONDUCTOS_curva_pct", "CONDUCTOS_curva_10y2y_pct", "Curva 10y-2y; v2 viernes vs v3 jueves + calibración."),
     ("CONDUCTOS_spread_pct", "CONDUCTOS_baa10y_pct", "BAA10Y; v2 viernes vs v3 jueves + calibración."),
     ("BANCOS_corr_pct", "BANCOS_corr_52s_pct", "Sincronía 52s; afectada por TOTLL (lookahead/revisión) y calibración."),
-    ("BANCOS_dessincronia_pct", "BANCOS_dessincronia_8s_pct", "Desincronización 8s; afectada por TOTLL y calibración."),
+    ("BANCOS_dessincronia_pct", "BANCOS_desincronia_8s_pct", "Desincronización 8s; afectada por TOTLL y calibración."),
     ("BANCOS_prestamos_pct", "BANCOS_prestamos_4s_pct", "Préstamos 4s; TOTLL v2 con lookahead+revisión vs v3 vintage."),
     ("BANCOS_sloos_pct", "BANCOS_sloos_pct", "SLOOS; fuente y lag equivalentes; alta coincidencia."),
     ("MERCADOS_nfci_pct", "MERCADOS_nfci_pct", "NFCI; v2 usa dato no publicado aun y serie actual muy revisada; v3 vintage y lag correcto."),
@@ -158,9 +158,9 @@ def _contrafactual_v3_sobre_v2(d2: pd.DataFrame, reglas: dict) -> dict:
     minimo = pcts.min(axis=1, skipna=False)
     estado = minimo.apply(lambda x: diagnostico.pct_a_estado(x, reglas))
     any_alerta = d2[[f"{e}_estado" for e in LINKS_V2]].isin(["ATENCION", "ESTRES", "CRISIS"]).any(axis=1)
-    cfg = reglas["semaforo"]
-    roja = (minimo < float(cfg["roja_si_minimo_menor_que"])) | estado.isin(["ESTRES", "CRISIS"])
-    amarilla = (minimo < float(cfg["amarilla_si_minimo_menor_que"])) | estado.eq("ATENCION") | any_alerta
+    cfg = reglas.get("semaforo", {})
+    roja = estado.isin(["ESTRES", "CRISIS"])
+    amarilla = (minimo < float(cfg.get("amarilla_si_minimo_menor_que", 0.55))) | estado.eq("ATENCION") | any_alerta
     luz = pd.Series(np.select([roja, amarilla], ["ROJA", "AMARILLA"], default="VERDE"), index=d2.index)
     luz = luz.where(estado.notna())
     ultimo = d2.index[-1]

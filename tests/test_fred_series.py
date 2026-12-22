@@ -15,7 +15,7 @@ def test_contrato_dia_observacion_por_serie(versiones):
         fechas = _fechas_unicas(versiones, codigo)
         assert (fechas.dt.dayofweek < 5).all(), f"{codigo} trae fin de semana"
 
-    for codigo in ("WALCL", "WRESBAL", "WTREGEN", "TOTLL"):
+    for codigo in ("WALCL", "WRBWFRBL", "WDTGAL", "TOTLL", "TLAACBW027SBOG"):
         fechas = _fechas_unicas(versiones, codigo)
         assert (fechas.dt.dayofweek == 2).all(), f"{codigo} no es miercoles"
 
@@ -38,16 +38,24 @@ def test_contrato_dia_observacion_por_serie(versiones):
         assert not versiones[codigo].empty
 
 
-def test_walcl_wresbal_tga_dorados_y_hora_h41(versiones, zona):
-    for codigo, valor_dic3 in (("WALCL", 6_737_773.0), ("WRESBAL", 2_905_422.0), ("WTREGEN", 962_700.0)):
+def test_walcl_reservas_tga_dorados_y_hora_h41(versiones, zona):
+    for codigo, valor_dic3 in (
+        ("WALCL", 6_737_773.0),
+        ("WRBWFRBL", 2_911_233.0),
+        ("WDTGAL", 944_665.0),
+    ):
         antes = fred.as_of(versiones[codigo], "2026-12-03 16:29", zona)
         assert antes["observation_date"] == pd.Timestamp("2026-11-25"), codigo
         justo = fred.as_of(versiones[codigo], "2026-12-03 16:30", zona)
         assert justo["observation_date"] == pd.Timestamp("2026-12-02"), codigo
         assert justo["value"] == pytest.approx(valor_dic3), codigo
     assert fred.value_as_of(versiones["WALCL"], "2026-12-18 16:30", zona) == pytest.approx(6_749_679.0)
-    assert fred.value_as_of(versiones["WRESBAL"], "2026-12-18 16:30", zona) == pytest.approx(2_995_713.0)
-    assert fred.value_as_of(versiones["WTREGEN"], "2026-12-18 16:30", zona) == pytest.approx(849_676.0)
+    assert fred.value_as_of(versiones["WRBWFRBL"], "2026-12-18 16:30", zona) == pytest.approx(2_919_473.0)
+    assert fred.value_as_of(versiones["WDTGAL"], "2026-12-18 16:30", zona) == pytest.approx(924_399.0)
+    # Las tres series H.4.1 de FUENTE son nivel del miércoles (misma base).
+    for codigo in ("WALCL", "WRBWFRBL", "WDTGAL"):
+        fila = versiones[codigo][versiones[codigo]["observation_date"] == pd.Timestamp("2026-12-16")]
+        assert not fila.empty
 
 
 def test_totll_dorados_vintages_y_hora_h8(versiones, zona):
@@ -63,6 +71,16 @@ def test_totll_dorados_vintages_y_hora_h8(versiones, zona):
     assert fred.value_as_of(nov25, "2026-12-04 16:30", zona) == pytest.approx(14289.0001)
     assert fred.value_as_of(nov25, "2026-12-11 16:30", zona) == pytest.approx(14295.1779)
     assert fred.value_as_of(nov25, "2026-12-18 16:30", zona) == pytest.approx(14304.9903)
+
+
+def test_activos_bancarios_dorados_y_h8(versiones, zona):
+    activos = versiones["TLAACBW027SBOG"]
+    antes = fred.as_of(activos, "2026-12-18 16:14", zona)
+    assert antes["value"] == pytest.approx(26_283.1398)
+    justo = fred.as_of(activos, "2026-12-18 16:30", zona)
+    assert justo["observation_date"] == pd.Timestamp("2026-12-09")
+    assert justo["value"] == pytest.approx(26_406.2088)
+    assert justo["known_at"] == pd.Timestamp("2026-12-18 16:15:00-05:00")
 
 
 def test_nfci_primera_publicacion_y_sin_lookahead(versiones, zona):
@@ -119,14 +137,19 @@ def test_rrpon_tsyd_mismo_dia_con_hora(versiones, zona):
     assert final["value"] == pytest.approx(0.468)
 
 
-def test_sloos_lag_conservador(versiones, zona):
+def test_sloos_fecha_real_de_publicacion(versiones, zona):
     sloos = versiones["DRTSCILM"]
-    antes = fred.as_of(sloos, "2026-11-15 16:29", zona)
+    antes = fred.as_of(sloos, "2026-11-02 13:59", zona)
     assert antes["observation_date"] == pd.Timestamp("2026-07-01")
     assert antes["value"] == pytest.approx(0.0)
-    justo = fred.as_of(sloos, "2026-11-15 16:30", zona)
+    justo = fred.as_of(sloos, "2026-11-02 14:00", zona)
     assert justo["observation_date"] == pd.Timestamp("2026-10-01")
     assert justo["value"] == pytest.approx(1.7)
+    # known_at usa la fecha realtime real de publicación a las 14:00 ET (sin lag fijo de 45 dias).
+    assert (sloos["known_at"].dt.strftime("%H:%M") == "14:00").all()
+    assert (sloos["known_at"].dt.tz_convert(zona).dt.normalize().dt.tz_localize(None) == sloos["realtime_start"]).all()
+    nov = sloos[sloos["observation_date"] == pd.Timestamp("2026-10-01")].iloc[0]
+    assert str(nov["known_at"].tz_convert(zona)) == "2026-11-02 14:00:00-05:00"
 
 
 def test_china_reservas_yuan_credito_inmobiliario(versiones, zona):
@@ -163,27 +186,16 @@ def test_china_reservas_yuan_credito_inmobiliario(versiones, zona):
     assert i_despues["value"] == pytest.approx(84.37)
 
 
-def test_cambios_de_unidades_se_normalizan_sin_tocar_crudo(catalogo, versiones):
-    crudo_wresbal = fred.cargar_snapshot("WRESBAL")["observations"]
-    fila_vieja = next(
-        r for r in crudo_wresbal
-        if r["date"] == "2021-01-06" and r["realtime_start"] == "2021-01-07"
-    )
-    assert float(fila_vieja["value"]) == pytest.approx(3068.284)
-    fila_nueva = next(
-        r for r in crudo_wresbal
-        if r["date"] == "2021-01-06" and r["realtime_start"] == "2025-11-13"
-    )
-    assert float(fila_nueva["value"]) == pytest.approx(3068284.0)
-
-    wresbal = versiones["WRESBAL"]
-    obs = wresbal[wresbal["observation_date"] == pd.Timestamp("2021-01-06")]
-    assert set(obs["realtime_start"].dt.strftime("%Y-%m-%d")) == {"2021-01-07", "2025-11-13"}
-    assert np.allclose(obs["value"].to_numpy(), 3068284.0)
-
-    wtreg = versiones["WTREGEN"]
-    obs_tga = wtreg[wtreg["observation_date"] == pd.Timestamp("2021-01-06")]
-    assert np.allclose(obs_tga["value"].to_numpy(), 1669327.0)
+def test_unidades_nuevas_y_china_normalizadas_sin_tocar_crudo(catalogo, versiones):
+    # WRBWFRBL y WDTGAL ya se publican en millones de USD (nivel del miércoles).
+    for codigo, esperado in (("WRBWFRBL", 3_163_778.0), ("WDTGAL", 1_607_396.0)):
+        obs = versiones[codigo][versiones[codigo]["observation_date"] == pd.Timestamp("2021-01-06")]
+        assert not obs.empty
+        assert np.allclose(obs["value"].to_numpy(), esperado)
+        assert "normalizacion_unidades" not in catalogo["series"][codigo]
+    assert catalogo["series"]["WALCL"]["dia_observacion"] == "miercoles"
+    assert catalogo["series"]["WRBWFRBL"]["dia_observacion"] == "miercoles"
+    assert catalogo["series"]["WDTGAL"]["dia_observacion"] == "miercoles"
 
     crudo_reservas = fred.cargar_snapshot("TRESEGCNM052N")["observations"]
     vieja = next(
@@ -194,8 +206,10 @@ def test_cambios_de_unidades_se_normalizan_sin_tocar_crudo(catalogo, versiones):
     reservas = versiones["TRESEGCNM052N"]
     obs_res = reservas[reservas["observation_date"] == pd.Timestamp("2021-01-01")]
     assert np.allclose(obs_res["value"].to_numpy(), 3232949.76055315)
-    assert catalogo["series"]["WRESBAL"]["normalizacion_unidades"][0]["factor"] == 1000
     assert catalogo["series"]["TRESEGCNM052N"]["normalizacion_unidades"][0]["factor"] == pytest.approx(0.000001)
+    # Los crudos viejos de WRESBAL/WTREGEN siguen intactos (no se borran).
+    assert fred.cargar_snapshot("WRESBAL")["observations"]
+    assert fred.cargar_snapshot("WTREGEN")["observations"]
 
 
 def test_valores_as_of_vectorizado_coincide_con_individual(versiones, zona):
